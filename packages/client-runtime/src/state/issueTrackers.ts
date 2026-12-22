@@ -3,11 +3,15 @@ import {
   MAX_ISSUE_TRACKER_ADDITIONAL_SCOPES,
   WS_METHODS,
   issueTrackerBindingScopes,
+  mcpIssueTrackersOf,
+  suggestMcpIssueTrackerKind,
+  suggestMcpServerName,
   type IssueTrackerBindProjectInput,
   type IssueTrackerConnection,
   type IssueTrackerConnectionList,
   type IssueTrackerProjectBinding,
   type ProjectId,
+  type ServerSettings,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -55,6 +59,12 @@ export function createIssueTrackerEnvironmentAtoms<R, E>(
       onSettled: (target, registry) =>
         Effect.sync(() => registry.refresh(refresh(target.environmentId))),
     }),
+    /** Starts a draft tracker's server and asks who it is, so a form can check what it saves. */
+    probe: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:issue-trackers:probe",
+      tag: WS_METHODS.issueTrackersProbe,
+      scheduler: commandScheduler,
+    }),
     bindProject: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:issue-trackers:bind-project",
       tag: WS_METHODS.issueTrackersBindProject,
@@ -85,6 +95,37 @@ export function issueTrackerDetailText(detail: string, resolve: M = mSource): st
 }
 
 const isConnectionError = Schema.is(IssueTrackerConnectionError);
+
+/** A tracker the user added: one of the environment's MCP servers, with no credential of its own. */
+export function isAddedIssueTracker(tracker: Pick<IssueTrackerConnection, "mcpServer">): boolean {
+  return tracker.mcpServer !== undefined;
+}
+
+type EnvironmentServers = Iterable<{ readonly settings: Pick<ServerSettings, "mcpServers"> }>;
+
+/**
+ * What the user called a tracker they added, or null for any other. Read from settings, so naming
+ * a row starts no server; an environment that does not have the tracker says nothing about it.
+ */
+export function addedIssueTrackerName(kind: string, environments: EnvironmentServers) {
+  if (!kind.startsWith("mcp-")) return null;
+  for (const { settings } of environments) {
+    const found = mcpIssueTrackersOf(settings.mcpServers).find(
+      ({ tracker }) => tracker.kind === kind,
+    );
+    if (found !== undefined) return found.tracker.name;
+  }
+  return kind.slice("mcp-".length).replaceAll("-", " ");
+}
+
+/** The server name and mark of a tracker being added as `name`, both unused among `servers`. */
+export function newIssueTrackerIdentity(name: string, servers: ServerSettings["mcpServers"]) {
+  const kinds = new Set(mcpIssueTrackersOf(servers).map(({ tracker }) => tracker.kind));
+  return {
+    server: suggestMcpServerName(name, new Set(Object.keys(servers))),
+    issueTracker: { kind: suggestMcpIssueTrackerKind(name, kinds), name: name.trim() },
+  };
+}
 
 /** Why connecting failed, in the tracker's own words rather than the error's "<kind> connection failed:" prefix. */
 export function issueTrackerConnectFailure(error: unknown): string | null {
@@ -131,11 +172,23 @@ export function issueTrackerSummary(
       resolve,
     );
   }
-  if (tracker.account === null)
-    return tracker.detail ?? resolve(msg("The saved credential was rejected."));
+  const added = isAddedIssueTracker(tracker);
+  if (tracker.account === null) {
+    return (
+      tracker.detail ??
+      resolve(
+        added ? msg("The MCP server did not answer.") : msg("The saved credential was rejected."),
+      )
+    );
+  }
   const linked = Object.values(bindings).filter((binding) =>
     issueTrackerBindingIsFor(binding, tracker),
   ).length;
+  if (added && linked === 0) {
+    return resolve(
+      msg`Connected as ${{ account: tracker.account }} · no projects linked yet. Link one to list its issues.`,
+    );
+  }
   return linked === 0
     ? knownTrackerSentence(
         `Connected as ${tracker.account} · no projects linked yet. Link one to a ${tracker.displayName} ${tracker.scopeNoun} to list its issues.`,

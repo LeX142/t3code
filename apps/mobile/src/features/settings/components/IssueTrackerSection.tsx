@@ -26,11 +26,13 @@ import { withUniwind } from "uniwind";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
+import * as Dialog from "../../../components/ui/Dialog";
 import { Menu } from "../../../components/ui/Menu";
 import { SecretTextInput } from "../../../components/ui/SecretTextInput";
 import { useProjects } from "../../../state/entities";
 import { issueTrackerEnvironment } from "../../../state/issueTrackers";
 import { useEnvironmentQuery } from "../../../state/query";
+import { serverEnvironment } from "../../../state/server";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { ConnectionFormField } from "../../connection/ConnectionFormField";
 import type { SettingsTarget } from "../settings-environment-filter";
@@ -105,7 +107,12 @@ function EnvironmentTrackers(props: {
     ) : null;
   }
   return (
-    <SettingsSection title={props.title}>
+    <SettingsSection
+      title={props.title}
+      {...(props.environment.serverConfig.environment.capabilities.customIssueTrackers === true
+        ? { footer: gt`Add and change issue trackers in T3 Code on the web or desktop.` }
+        : {})}
+    >
       {trackers.map((tracker, index) => (
         <SettingsProviderRow
           key={`${tracker.tracker}-${tracker.accountId ?? ""}`}
@@ -143,7 +150,7 @@ export function IssueTrackerMark(props: { readonly tracker: string }) {
       <Path fill="currentColor" d={mark.path} />
     </ThemedSvg>
   ) : (
-    <SymbolView name="circle.dashed" size={ICON_SIZE} tintColorClassName="accent-icon" />
+    <SymbolView name="ticket" size={ICON_SIZE} tintColorClassName="accent-icon" />
   );
 }
 
@@ -257,6 +264,62 @@ export function IssueTrackerCredentialForm(props: {
           loading={busy}
           disabled={locked || !draft.trim() || !complete}
           onPress={() => void submit(draft.trim())}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** Removes a tracker the user added. Its MCP server is set up in the web or desktop app. */
+export function AddedIssueTrackerForm(props: {
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+  readonly server: string;
+  readonly disabled: boolean;
+  readonly onRemoved: () => void;
+}) {
+  const gt = useGT();
+  const save = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const remove = async () => {
+    setBusy(true);
+    setFailure(null);
+    const result = await save({
+      environmentId: props.environmentId,
+      input: { patch: { mcpServers: { [props.server]: null } } },
+    });
+    setBusy(false);
+    if (AsyncResult.isFailure(result)) {
+      const error = squashAtomCommandFailure(result);
+      setFailure(error instanceof Error ? error.message : gt`The request failed.`);
+      return;
+    }
+    props.onRemoved();
+  };
+  return (
+    <View className="gap-3 p-4">
+      {failure ? (
+        <Text selectable className="text-xs text-danger-foreground">
+          {failure}
+        </Text>
+      ) : null}
+      <View className="flex-row justify-end">
+        <Button
+          label={gt`Disconnect`}
+          tone="secondary"
+          size="compact"
+          loading={busy}
+          disabled={props.disabled || busy}
+          onPress={() =>
+            void Dialog.confirm({
+              title: gt`Disconnect ${{ tracker: props.name }}?`,
+              message: gt`Its MCP server and saved secrets are removed from T3 Code, and its projects are unlinked.`,
+              confirmText: gt`Disconnect`,
+              destructive: true,
+              onConfirm: () => void remove(),
+            })
+          }
         />
       </View>
     </View>

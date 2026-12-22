@@ -3065,6 +3065,7 @@
   "4167f1bf8f061fad": "Les paramètres n’ont pas pu être enregistrés.",
   "3de25d9875977472": "Fournisseurs de gestion de versions",
   "fafcf022ae34940d": "Relancer l’analyse",
+  "893a048d8c3dccf7": "Ajoutez et modifiez les gestionnaires de tickets dans T3 Code sur le web ou l’ordinateur.",
   "a7c420e54506ca34": "Gestionnaires de tickets",
   "229280e12ae9023f": "Connectez cet environnement pour modifier ses paramètres.",
   "bf8f51da569244c6": "Connexion",
@@ -3121,6 +3122,8 @@
   "20a26851a7d52523": "Supprimer",
   "de1ce76602af2a2d": "Autre compte",
   "27bc969b35a90c51": ["Connectez un second espace de travail ou utilisateur ", ["tracker"], "."],
+  "1ff3df2e46b0cb8b": ["Déconnecter ", ["tracker"], " ?"],
+  "0c64336e0621dc14": "Son serveur MCP et ses secrets enregistrés sont supprimés de T3 Code, et ses projets sont dissociés.",
   "4a2528bddfc4b083": "La requête a échoué.",
   "cae1855877242c2a": "Remplacement…",
   "2972f2817ea47c52": "Connexion…",
@@ -3128,6 +3131,7 @@
   "ff4857d648aecb3d": "Connecter",
   "dfee3fb99d0ae924": "En créer un",
   "c692c133fd042255": "Déconnecter",
+  "4bbcf45a5431af18": "Serveur MCP",
   "08cbda46f4044edb": "Non lié",
   "15c195c21d74e854": [["scope"], " ", ["tracker"], " pour ", ["project"]],
   "0aa4351f9b03a0f4": [
@@ -8013,7 +8017,13 @@
   "12ebc88b678d7a97": "Les tickets de cet hôte ne peuvent pas encore être consultés.",
   "bee6095ec0820dd2": "Non connecté. Ajoutez votre clé d’API personnelle pour lister ses tickets.",
   "6c9e9697e0097edd": "Non connecté. Ajoutez votre jeton d’API pour lister ses tickets.",
+  "4a403a2b51e4454c": "Le serveur MCP n’a pas répondu.",
   "15054a99a0bf2e22": "L’identifiant enregistré a été refusé.",
+  "e4fe1eb4a4ecbbd6": [
+    "Connecté en tant que ",
+    ["account"],
+    " · aucun projet associé pour l’instant. Associez-en un pour lister ses tickets."
+  ],
   "d1b3f4aa69283c36": [
     "Connecté en tant que ",
     ["account"],

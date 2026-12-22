@@ -3149,6 +3149,7 @@
   "4167f1bf8f061fad": "Nie udało się zapisać ustawień.",
   "3de25d9875977472": "Dostawcy kontroli wersji",
   "fafcf022ae34940d": "Skanuj ponownie",
+  "893a048d8c3dccf7": "Trackery zgłoszeń dodasz i zmienisz w T3 Code w przeglądarce lub na komputerze.",
   "a7c420e54506ca34": "Trackery zgłoszeń",
   "229280e12ae9023f": "Połącz to środowisko, aby zmienić jego ustawienia.",
   "bf8f51da569244c6": "Zaloguj się",
@@ -3205,6 +3206,8 @@
   "20a26851a7d52523": "Usuń",
   "de1ce76602af2a2d": "Inne konto",
   "27bc969b35a90c51": ["Połącz drugi obszar roboczy lub użytkownika ", ["tracker"], "."],
+  "1ff3df2e46b0cb8b": ["Odłączyć ", ["tracker"], "?"],
+  "0c64336e0621dc14": "Jego serwer MCP i zapisane sekrety zostaną usunięte z T3 Code, a projekty odłączone.",
   "4a2528bddfc4b083": "Żądanie nie powiodło się.",
   "cae1855877242c2a": "Replacing…",
   "2972f2817ea47c52": "Łączenie…",
@@ -3212,6 +3215,7 @@
   "ff4857d648aecb3d": "Połącz",
   "dfee3fb99d0ae924": "Utwórz go",
   "c692c133fd042255": "Rozłącz",
+  "4bbcf45a5431af18": "Serwer MCP",
   "08cbda46f4044edb": "Niepowiązane",
   "15c195c21d74e854": [["tracker"], " ", ["scope"], " dla ", ["project"]],
   "0aa4351f9b03a0f4": [
@@ -8696,7 +8700,13 @@
   "12ebc88b678d7a97": "Zgłoszeń nie można jeszcze przeglądać dla tego hosta.",
   "bee6095ec0820dd2": "Nie połączono. Dodaj swój osobisty klucz API, aby wyświetlić jego zgłoszenia.",
   "6c9e9697e0097edd": "Nie połączono. Dodaj swój token API, aby wyświetlić jego zgłoszenia.",
+  "4a403a2b51e4454c": "Serwer MCP nie odpowiedział.",
   "15054a99a0bf2e22": "Zapisane poświadczenie zostało odrzucone.",
+  "e4fe1eb4a4ecbbd6": [
+    "Połączono jako ",
+    ["account"],
+    " · brak powiązanych projektów. Powiąż jeden, aby wyświetlić jego zgłoszenia."
+  ],
   "d1b3f4aa69283c36": [
     "Połączono jako ",
     ["account"],

@@ -3432,7 +3432,13 @@
   "12ebc88b678d7a97": "Les tickets de cet hôte ne peuvent pas encore être consultés.",
   "bee6095ec0820dd2": "Non connecté. Ajoutez votre clé d’API personnelle pour lister ses tickets.",
   "6c9e9697e0097edd": "Non connecté. Ajoutez votre jeton d’API pour lister ses tickets.",
+  "4a403a2b51e4454c": "Le serveur MCP n’a pas répondu.",
   "15054a99a0bf2e22": "L’identifiant enregistré a été refusé.",
+  "e4fe1eb4a4ecbbd6": [
+    "Connecté en tant que ",
+    ["account"],
+    " · aucun projet associé pour l’instant. Associez-en un pour lister ses tickets."
+  ],
   "d1b3f4aa69283c36": [
     "Connecté en tant que ",
     ["account"],
@@ -17541,11 +17547,15 @@
   ],
   "e913ae62f3907911": "Vous êtes déconnecté de ses sites. Les onglets du navigateur serveur ouverts dans ce profil se ferment maintenant.",
   "7a4464dfc6c856e5": "Effacer les données",
+  "a728805fbe80996a": ["Connecté en tant que ", ["account"], "."],
+  "f67f82be88784bd5": "Ajouter un gestionnaire de tickets",
+  "05dff054f4d041b6": ["Modifier ", ["tracker"]],
   "a7c420e54506ca34": "Gestionnaires de tickets",
   "6098c24bf1ab71d1": "Impossible de charger les gestionnaires de tickets",
   "81166a3a6d78cf1e": ["Saisissez d’abord ", ["field"], "."],
   "0d38cd39d91bbb34": ["Afficher ou masquer les détails de ", ["tracker"]],
   "97b38194c60f3fc7": ["Déconnecter ", ["tracker"]],
+  "4bbcf45a5431af18": "Serveur MCP",
   "0aa4351f9b03a0f4": [
     "Choisissez un ou plusieurs ",
     ["scope"],
@@ -17558,6 +17568,7 @@
   "de1ce76602af2a2d": "Autre compte",
   "27bc969b35a90c51": ["Connectez un second espace de travail ou utilisateur ", ["tracker"], "."],
   "88800e359e197493": ["Pour le nouveau compte ", ["tracker"], "."],
+  "8f94703e359ec8af": "Ne fonctionne pas",
   "a2d95d39d3398bda": "Identifiant refusé",
   "9eae463720500113": "Stocké sur le serveur.",
   "b6e27ab2537ef874": "En créer un",
@@ -17923,6 +17934,8 @@
   "d3262164682ff1f5": ["Modifier ", ["server"]],
   "66436082d2f0231b": ["Ajouter ", ["server"], " à T3 Code"],
   "8c7e8e15a62e2dea": "Comment T3 Code le joint",
+  "bab4bf5b8216e8ee": "Tout gestionnaire doté d’un serveur MCP qui propose les outils de tickets de T3 Code. Le serveur est lancé dans cet environnement ou joint depuis celui-ci.",
+  "f143732e89d2d71f": "Saisissez un nom pour le gestionnaire.",
   "b9c4c7d3dfe7987e": "Enregistrement du client",
   "e97d4e7821636f8b": "Enregistré. Saisissez une valeur pour le remplacer.",
   "29dd981bf838aad1": "Seulement si le client en a un",
@@ -17951,6 +17964,10 @@
     },
     " pour lire une valeur dans les variables de l’environnement au lieu de l’enregistrer ici."
   ],
+  "58b507af25b406cc": "Donner aussi le serveur aux agents",
+  "d1501486b2ecdf5e": "Dans tous les cas, les agents lisent les tickets via T3 Code.",
+  "a1de1eb6dccacd9f": "Ce gestionnaire de tickets n’existe plus.",
+  "94de80030cf42508": "Ajouter un gestionnaire",
   "8bc4b2121710b2ea": "Enregistrement du client",
   "5f35cdb6701a255d": "Automatique",
   "503855211a14e0ae": "Manuel",
@@ -20918,6 +20935,11 @@
   "3945df5ce3096fc9": ["Se déconnecter de ", ["server"]],
   "ca1bdac0c5379462": ["Revérifier ", ["server"]],
   "68175de4e6df4d1d": ["Retirer ", ["server"], " ?"],
+  "629c352d6894a569": [
+    "Les projets associés au gestionnaire de tickets ",
+    ["tracker"],
+    " seront dissociés."
+  ],
   "88159ef0732ea254": [
     [
       "count",
@@ -21545,7 +21567,7 @@
   "c20dc0afc7217fec": "pull automatique branche par défaut extraction actuelle fast forward upstream",
   "28245cf117e2dba3": "Méthode de fusion par défaut",
   "05687ad16a38bd2d": "pull request fusion squash rebase dernière sélection",
-  "8741aa00df2aae1a": "linear jira tickets gestionnaire équipe clé api connecter lier projet",
+  "84e45565aa47fb0a": "linear jira tickets gestionnaire équipe clé api connecter lier projet personnalisé serveur mcp ajouter jeton",
   "c3b53d05717c10dd": "Gestion de versions",
   "21eb8942d936fa12": "Intervalle de git fetch",
   "ae890328c0aa7f00": "automatique branche distante actualisation arrière-plan identifiants clés de sécurité secondes désactivé",

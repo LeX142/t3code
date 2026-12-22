@@ -650,12 +650,13 @@ function McpGatewayOffRow({
   );
 }
 
-function RemoveMcpServer({
+export function RemoveMcpServer({
   environmentId,
   name,
   source,
   disabled,
   compact,
+  onRemoved,
 }: {
   readonly environmentId: EnvironmentId;
   readonly name: string;
@@ -668,9 +669,14 @@ function RemoveMcpServer({
       };
   readonly disabled: boolean;
   readonly compact?: boolean;
+  readonly onRemoved?: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
+  const tracker = useAtomValue(
+    serverEnvironment.settingsValueAtom(environmentId),
+    (settings) => settings?.mcpServers[name]?.issueTracker?.name,
+  );
   const signOut = useAtomCommand(serverEnvironment.mcpGatewaySignOut, { reportFailure: false });
   const save = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
   const [removing, setRemoving] = useState<"confirm" | "busy" | null>(null);
@@ -697,6 +703,7 @@ function RemoveMcpServer({
     setRemoving("busy");
     const result = await removeServer();
     setRemoving(null);
+    if (result._tag !== "Failure") onRemoved?.();
     toastManager.add(
       result._tag === "Failure"
         ? {
@@ -732,6 +739,11 @@ function RemoveMcpServer({
             <AlertDialogDescription>
               {source !== "agent" && source.projectLabel ? (
                 <span className="block break-all">{source.projectLabel}</span>
+              ) : null}
+              {tracker !== undefined && source !== "agent" && source.projectId === undefined ? (
+                <span className="block">
+                  {gt`Projects linked to the issue tracker ${{ tracker }} are unlinked.`}
+                </span>
               ) : null}
               {source === "agent" ? (
                 <T>

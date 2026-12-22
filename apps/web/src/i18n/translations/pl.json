@@ -4060,7 +4060,13 @@
   "12ebc88b678d7a97": "Zgłoszeń tego hosta nie można jeszcze przeglądać.",
   "bee6095ec0820dd2": "Nie połączono. Dodaj swój osobisty klucz API, aby wyświetlić jego zgłoszenia.",
   "6c9e9697e0097edd": "Nie połączono. Dodaj swój token API, aby wyświetlić jego zgłoszenia.",
+  "4a403a2b51e4454c": "Serwer MCP nie odpowiedział.",
   "15054a99a0bf2e22": "Zapisane poświadczenie zostało odrzucone.",
+  "e4fe1eb4a4ecbbd6": [
+    "Połączono jako ",
+    ["account"],
+    " · brak powiązanych projektów. Powiąż jeden, aby wyświetlić jego zgłoszenia."
+  ],
   "d1b3f4aa69283c36": [
     "Połączono jako ",
     ["account"],
@@ -18924,11 +18930,15 @@
   ],
   "e913ae62f3907911": "Zostaniesz wylogowany z jego stron. Karty przeglądarki serwerowej otwarte w tym profilu zamykają się teraz.",
   "7a4464dfc6c856e5": "Wyczyść dane",
+  "a728805fbe80996a": ["Połączono jako ", ["account"], "."],
+  "f67f82be88784bd5": "Dodaj tracker zgłoszeń",
+  "05dff054f4d041b6": ["Edytuj ", ["tracker"]],
   "a7c420e54506ca34": "Trackery zgłoszeń",
   "6098c24bf1ab71d1": "Nie udało się wczytać trackerów zgłoszeń",
   "81166a3a6d78cf1e": ["Najpierw wpisz ", ["field"], "."],
   "0d38cd39d91bbb34": ["Przełącz szczegóły: ", ["tracker"]],
   "97b38194c60f3fc7": ["Odłącz ", ["tracker"]],
+  "4bbcf45a5431af18": "Serwer MCP",
   "0aa4351f9b03a0f4": [
     "Wybierz jeden lub więcej ",
     ["scope"],
@@ -18941,6 +18951,7 @@
   "de1ce76602af2a2d": "Inne konto",
   "27bc969b35a90c51": ["Połącz drugi obszar roboczy lub użytkownika ", ["tracker"], "."],
   "88800e359e197493": ["Dla nowego konta ", ["tracker"], "."],
+  "8f94703e359ec8af": "Nie działa",
   "a2d95d39d3398bda": "Poświadczenie odrzucone",
   "9eae463720500113": "Przechowywane na serwerze.",
   "b6e27ab2537ef874": "Utwórz jeden",
@@ -19312,6 +19323,8 @@
   "d3262164682ff1f5": ["Edytuj ", ["server"]],
   "66436082d2f0231b": ["Dodaj ", ["server"], " do T3 Code"],
   "8c7e8e15a62e2dea": "Jak T3 Code się z nim łączy",
+  "bab4bf5b8216e8ee": "Dowolny tracker z serwerem MCP, który udostępnia narzędzia zgłoszeń T3 Code. Serwer działa w tym środowisku lub jest z niego osiągany.",
+  "f143732e89d2d71f": "Podaj nazwę trackera.",
   "b9c4c7d3dfe7987e": "Rejestracja klienta",
   "e97d4e7821636f8b": "Zapisano. Wpisz, aby zastąpić.",
   "29dd981bf838aad1": "Tylko jeśli klient go ma",
@@ -19340,6 +19353,10 @@
     },
     ", aby odczytać wartość ze zmiennych środowiska zamiast zapisywać ją tutaj."
   ],
+  "58b507af25b406cc": "Udostępnij serwer także agentom",
+  "d1501486b2ecdf5e": "Agenci i tak czytają zgłoszenia przez T3 Code.",
+  "a1de1eb6dccacd9f": "Ten tracker zgłoszeń już nie istnieje.",
+  "94de80030cf42508": "Dodaj tracker",
   "8bc4b2121710b2ea": "Rejestracja klienta",
   "5f35cdb6701a255d": "Automatyczna",
   "503855211a14e0ae": "Ręczna",
@@ -22350,6 +22367,11 @@
   "3945df5ce3096fc9": ["Wyloguj z ", ["server"]],
   "ca1bdac0c5379462": ["Sprawdź ponownie ", ["server"]],
   "68175de4e6df4d1d": ["Usunąć ", ["server"], "?"],
+  "629c352d6894a569": [
+    "Projekty powiązane z trackerem zgłoszeń ",
+    ["tracker"],
+    " zostaną odłączone."
+  ],
   "88159ef0732ea254": [
     [
       "count",
@@ -22983,7 +23005,7 @@
   "c20dc0afc7217fec": "automatyczny pull domyślna gałąź bieżący checkout fast forward upstream",
   "28245cf117e2dba3": "Domyślna metoda scalania",
   "05687ad16a38bd2d": "pull request scalenie squash rebase ostatnio wybrane",
-  "8741aa00df2aae1a": "linear jira zgłoszenia tracker zespół klucz api połącz powiąż projekt",
+  "84e45565aa47fb0a": "linear jira zgłoszenia tracker zespół klucz api połącz powiąż projekt własny serwer mcp dodaj token",
   "c3b53d05717c10dd": "Kontrola wersji",
   "21eb8942d936fa12": "Interwał git fetch",
   "ae890328c0aa7f00": "automatyczne zdalne gałąź odświeżanie w tle poświadczenia bezpieczeństwo klucze sekundy wyłączone",

@@ -3018,6 +3018,7 @@
   "4167f1bf8f061fad": "Die Einstellungen konnten nicht gespeichert werden.",
   "3de25d9875977472": "Versionskontrollanbieter",
   "fafcf022ae34940d": "Erneut scannen",
+  "893a048d8c3dccf7": "Issue-Tracker fügst du in T3 Code im Web oder auf dem Desktop hinzu und änderst sie dort.",
   "a7c420e54506ca34": "Issue-Tracker",
   "229280e12ae9023f": "Verbinde diese Umgebung, um ihre Einstellungen zu ändern.",
   "bf8f51da569244c6": "Anmelden",
@@ -3074,6 +3075,8 @@
   "20a26851a7d52523": "Entfernen",
   "de1ce76602af2a2d": "Weiteres Konto",
   "27bc969b35a90c51": ["Verbinde einen zweiten ", ["tracker"], "-Workspace oder -Nutzer."],
+  "1ff3df2e46b0cb8b": [["tracker"], " trennen?"],
+  "0c64336e0621dc14": "Der MCP-Server und seine gespeicherten Geheimnisse werden aus T3 Code entfernt, und die Projekte werden getrennt.",
   "4a2528bddfc4b083": "Die Anfrage ist fehlgeschlagen.",
   "cae1855877242c2a": "Wird ersetzt…",
   "2972f2817ea47c52": "Wird verbunden…",
@@ -3081,6 +3084,7 @@
   "ff4857d648aecb3d": "Verbinden",
   "dfee3fb99d0ae924": "Erstellen",
   "c692c133fd042255": "Trennen",
+  "4bbcf45a5431af18": "MCP-Server",
   "08cbda46f4044edb": "Nicht zugeordnet",
   "15c195c21d74e854": [["tracker"], " ", ["scope"], " für ", ["project"]],
   "0aa4351f9b03a0f4": [
@@ -7984,7 +7988,13 @@
   "12ebc88b678d7a97": "Issues dieses Hosts können noch nicht angezeigt werden.",
   "bee6095ec0820dd2": "Nicht verbunden. Füge deinen persönlichen API-Schlüssel hinzu, um die Issues aufzulisten.",
   "6c9e9697e0097edd": "Nicht verbunden. Füge dein API-Token hinzu, um die Issues aufzulisten.",
+  "4a403a2b51e4454c": "Der MCP-Server hat nicht geantwortet.",
   "15054a99a0bf2e22": "Die gespeicherten Anmeldedaten wurden abgelehnt.",
+  "e4fe1eb4a4ecbbd6": [
+    "Verbunden als ",
+    ["account"],
+    " · noch keine Projekte verknüpft. Verknüpfe eines, um seine Issues aufzulisten."
+  ],
   "d1b3f4aa69283c36": [
     "Verbunden als ",
     ["account"],

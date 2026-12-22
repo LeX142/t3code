@@ -17,7 +17,7 @@ import {
   PullRequestLabelChip,
   PullRequestActorAvatar,
 } from "../pullRequest/pullRequestPresentation";
-import { IssueStateGlyph, issueTrackerPresentation } from "./issuePresentation";
+import { IssueStateGlyph, useIssueTrackerPresentation } from "./issuePresentation";
 
 export type IssueRowTarget = Pick<
   EnvironmentIssueEntry,
@@ -46,7 +46,7 @@ function IssueRowImpl({
   onIntent?: (entry: IssueRowTarget | null) => void;
 }) {
   const locale = useFormattingLocale();
-  const tracker = issueTrackerPresentation(entry.tracker);
+  const tracker = useIssueTrackerPresentation(entry.tracker);
   return (
     <div
       className={cn(

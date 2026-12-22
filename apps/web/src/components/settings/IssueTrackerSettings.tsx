@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   boundIssueTrackerScopes,
   hasIssueTrackerTeams,
+  isAddedIssueTracker,
   issueTrackerBindInput,
   issueTrackerBindingFor,
   issueTrackerBindings,
@@ -11,18 +12,21 @@ import {
 } from "@t3tools/client-runtime/state/issue-trackers";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, ExternalLinkIcon, PlusIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, ExternalLinkIcon, PlusIcon, TicketIcon, XIcon } from "lucide-react";
 import { useState, type ElementType } from "react";
-import type {
-  EnvironmentId,
-  IssueTrackerConnection,
-  IssueTrackerConnectionList,
-  ProjectId,
+import {
+  AuthSettingsWriteScope,
+  type EnvironmentId,
+  type IssueTrackerConnection,
+  type IssueTrackerConnectionList,
+  type ProjectId,
 } from "@t3tools/contracts";
 
 import { useEnvironmentQuery } from "../../state/query";
 import { issueTrackerEnvironment } from "../../state/issueTrackers";
 import { useProjects, useServerConfigs } from "../../state/entities";
+import { serverEnvironment } from "../../state/server";
+import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { JiraIcon, LinearIcon } from "../Icons";
 import { cn } from "~/lib/utils";
@@ -34,9 +38,11 @@ import { Collapsible, CollapsibleContent } from "../ui/collapsible";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Skeleton } from "../ui/skeleton";
+import { IssueTrackerDialog } from "./IssueTrackerDialog";
 import { SecretInput } from "./SecretInput";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
+import { RemoveMcpServer } from "./ToolsSettingsPanel";
 
 type TrackerIcon = ElementType<{ className?: string }>;
 
@@ -60,6 +66,10 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
   );
   const canAddAccounts =
     useServerConfigs().get(environmentId)?.environment.capabilities.issueTrackerAccounts === true;
+  const canAdd =
+    useServerConfigs().get(environmentId)?.environment.capabilities.customIssueTrackers === true;
+  const access = useAddedTrackerAccess(environmentId);
+  const [adding, setAdding] = useState(false);
   const trackers = query.data?.trackers ?? [];
   const accounts = query.data?.accounts ?? [];
   if (query.data === null && query.isPending) {
@@ -89,11 +99,34 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
   }
   if (trackers.length === 0) return null;
   return (
-    <SettingsSection id={searchableSetting("issue-trackers").id} title={title}>
+    <SettingsSection
+      id={searchableSetting("issue-trackers").id}
+      title={title}
+      headerAction={
+        canAdd && access.canChange ? (
+          <>
+            <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+              <PlusIcon aria-hidden />
+              <T>Add tracker</T>
+            </Button>
+            <IssueTrackerDialog
+              open={adding}
+              onOpenChange={setAdding}
+              environmentId={environmentId}
+              servers={access.servers}
+              onSaved={query.refresh}
+            />
+          </>
+        ) : null
+      }
+    >
       {trackers.flatMap((tracker) => {
         const added = accounts.filter((account) => account.tracker === tracker.tracker);
         // Another account is added from the first one's row, which stays while any is connected.
-        const canAddAccount = canAddAccounts && (tracker.connected || added.length > 0);
+        const canAddAccount =
+          canAddAccounts &&
+          !isAddedIssueTracker(tracker) &&
+          (tracker.connected || added.length > 0);
         return [tracker, ...added].map((account) => (
           <TrackerRow
             // Drafts belong to one environment; switching must not carry them over.
@@ -104,6 +137,7 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
             refreshing={query.isPending}
             refreshFailed={query.error !== null}
             canAddAccount={canAddAccount && account.accountId === undefined}
+            onChanged={query.refresh}
           />
         ));
       })}
@@ -118,6 +152,7 @@ function TrackerRow({
   refreshing,
   refreshFailed,
   canAddAccount,
+  onChanged,
 }: {
   readonly environmentId: EnvironmentId;
   readonly tracker: IssueTrackerConnection;
@@ -125,10 +160,12 @@ function TrackerRow({
   readonly refreshing: boolean;
   readonly refreshFailed: boolean;
   readonly canAddAccount: boolean;
+  /** After an added tracker's server was changed or removed. */
+  readonly onChanged: () => void;
 }) {
   const gt = useGT();
   const messages = useMessages();
-  const Icon = TRACKER_ICONS[tracker.tracker];
+  const Icon = TRACKER_ICONS[tracker.tracker] ?? TicketIcon;
   const canEdit = useAtomValue(issueTrackerEnvironment.connect.permissionAtom(environmentId));
   const connect = useAtomCommand(issueTrackerEnvironment.connect, {
     label: `connect ${tracker.displayName}`,
@@ -189,7 +226,7 @@ function TrackerRow({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="relative inline-flex size-5 shrink-0 items-center justify-center">
-              {Icon ? <Icon className="size-4.5 text-foreground/80" /> : null}
+              <Icon className="size-4.5 text-foreground/80" />
               <span
                 aria-hidden
                 className={cn(
@@ -206,7 +243,7 @@ function TrackerRow({
             ) : null}
             {tracker.connected && tracker.account === null ? (
               <Badge variant="destructive" size="sm">
-                <T>Credential rejected</T>
+                {isAddedIssueTracker(tracker) ? <T>Not working</T> : <T>Credential rejected</T>}
               </Badge>
             ) : null}
           </div>
@@ -230,67 +267,78 @@ function TrackerRow({
           {/* Locked while saving, so an edit made mid-request is not overwritten by the saved value. */}
           <fieldset disabled={!canEdit || busy} className="contents">
             <div className="px-3 pb-4 pt-1 sm:px-4">
-              <CredentialFieldRows
-                tracker={tracker}
-                inputId={inputId}
-                values={drafts}
-                onChange={setDrafts}
-              />
-              <SettingsRow
-                title={<label htmlFor={inputId}>{tracker.credential.label}</label>}
-                description={
-                  <>
-                    <T>Stored on the server.</T>
-                    {tracker.credential.helpUrl ? (
+              {tracker.mcpServer === undefined ? (
+                <>
+                  <CredentialFieldRows
+                    tracker={tracker}
+                    inputId={inputId}
+                    values={drafts}
+                    onChange={setDrafts}
+                  />
+                  <SettingsRow
+                    title={<label htmlFor={inputId}>{tracker.credential.label}</label>}
+                    description={
                       <>
-                        {" "}
-                        <InlineButton
-                          render={
-                            <a
-                              href={tracker.credential.helpUrl}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                            />
-                          }
-                        >
-                          <T>Create one</T>
-                          <ExternalLinkIcon aria-hidden className="size-3" />
-                        </InlineButton>
+                        <T>Stored on the server.</T>
+                        {tracker.credential.helpUrl ? (
+                          <>
+                            {" "}
+                            <InlineButton
+                              render={
+                                <a
+                                  href={tracker.credential.helpUrl}
+                                  target="_blank"
+                                  rel="noreferrer noopener"
+                                />
+                              }
+                            >
+                              <T>Create one</T>
+                              <ExternalLinkIcon aria-hidden className="size-3" />
+                            </InlineButton>
+                          </>
+                        ) : null}
+                        {failure && !failure.adding ? (
+                          <span role="alert" className="block text-destructive">
+                            {failure.text}
+                          </span>
+                        ) : null}
                       </>
-                    ) : null}
-                    {failure && !failure.adding ? (
-                      <span role="alert" className="block text-destructive">
-                        {failure.text}
-                      </span>
-                    ) : null}
-                  </>
-                }
-                control={
-                  <div className="flex w-full min-w-0 items-center gap-2 @min-[32rem]/settings-row:w-56">
-                    <SecretInput
-                      id={inputId}
-                      size="sm"
-                      className="min-w-0 flex-1"
-                      configured={tracker.connected}
-                      value=""
-                      onCommit={(next) => {
-                        if (next.trim()) void submit(next.trim());
-                      }}
-                    />
-                    {tracker.connected ? (
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost-destructive"
-                        onClick={() => void submit(null)}
-                        aria-label={gt`Disconnect ${{ tracker: tracker.displayName }}`}
-                      >
-                        <XIcon className="size-3.5" />
-                      </Button>
-                    ) : null}
-                  </div>
-                }
-              />
+                    }
+                    control={
+                      <div className="flex w-full min-w-0 items-center gap-2 @min-[32rem]/settings-row:w-56">
+                        <SecretInput
+                          id={inputId}
+                          size="sm"
+                          className="min-w-0 flex-1"
+                          configured={tracker.connected}
+                          value=""
+                          onCommit={(next) => {
+                            if (next.trim()) void submit(next.trim());
+                          }}
+                        />
+                        {tracker.connected ? (
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost-destructive"
+                            onClick={() => void submit(null)}
+                            aria-label={gt`Disconnect ${{ tracker: tracker.displayName }}`}
+                          >
+                            <XIcon className="size-3.5" />
+                          </Button>
+                        ) : null}
+                      </div>
+                    }
+                  />
+                </>
+              ) : (
+                <AddedTrackerRow
+                  environmentId={environmentId}
+                  tracker={tracker}
+                  server={tracker.mcpServer}
+                  onChanged={onChanged}
+                />
+              )}
               {usable ? (
                 <ProjectBindings
                   environmentId={environmentId}
@@ -312,6 +360,73 @@ function TrackerRow({
         </CollapsibleContent>
       </Collapsible>
     </div>
+  );
+}
+
+/** The environment's servers, and whether this client may change them: it runs their commands. */
+function useAddedTrackerAccess(environmentId: EnvironmentId) {
+  const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
+  const canRun = useAtomValue(issueTrackerEnvironment.probe.permissionAtom(environmentId));
+  const canWrite = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
+  return {
+    servers: settings?.mcpServers ?? {},
+    canChange: canRun && canWrite && settings !== null,
+  };
+}
+
+/** The MCP server behind a tracker the user added, in place of a credential. */
+function AddedTrackerRow({
+  environmentId,
+  tracker,
+  server,
+  onChanged,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly tracker: IssueTrackerConnection;
+  readonly server: string;
+  readonly onChanged: () => void;
+}) {
+  const gt = useGT();
+  const [editing, setEditing] = useState(false);
+  const { servers, canChange } = useAddedTrackerAccess(environmentId);
+  const config = servers[server];
+  if (config === undefined) return null;
+  return (
+    <SettingsRow
+      title={gt`MCP server`}
+      description={
+        config.transport.type === "http" ? config.transport.url : config.transport.command
+      }
+      control={
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!canChange}
+            aria-label={gt`Edit ${{ tracker: tracker.displayName }}`}
+            onClick={() => setEditing(true)}
+          >
+            <T>Edit</T>
+          </Button>
+          <RemoveMcpServer
+            environmentId={environmentId}
+            name={server}
+            source={{ transport: config.transport }}
+            disabled={!canChange}
+            onRemoved={onChanged}
+          />
+          <IssueTrackerDialog
+            open={editing}
+            onOpenChange={setEditing}
+            environmentId={environmentId}
+            servers={servers}
+            server={server}
+            onSaved={onChanged}
+          />
+        </div>
+      }
+    />
   );
 }
 

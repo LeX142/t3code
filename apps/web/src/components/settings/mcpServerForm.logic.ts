@@ -197,10 +197,10 @@ function oauthOf(oauth: McpOAuthDraft): Extract<McpServerTransport, { type: "htt
   };
 }
 
-/** The config to save. `previous` is the server being edited or imported: its switch carries over. */
+/** The config to save. `previous` is the server being edited or imported: what the form doesn't edit carries over. */
 export function configOf(
   draft: McpServerDraft,
-  previous?: Pick<McpServerConfig, "enabled">,
+  previous?: Pick<McpServerConfig, "enabled" | "issueTracker">,
 ): McpServerConfig {
   const savedUnder = draft.name.trim();
   const variables = draft.variables.map((variable) => variableOf(savedUnder, variable));
@@ -225,5 +225,9 @@ export function configOf(
             return oauth === undefined ? {} : { oauth };
           })(),
         };
-  return { enabled: previous?.enabled ?? true, transport };
+  return {
+    enabled: previous?.enabled ?? true,
+    transport,
+    ...(previous?.issueTracker === undefined ? {} : { issueTracker: previous.issueTracker }),
+  };
 }

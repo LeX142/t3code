@@ -3045,6 +3045,7 @@
   "4167f1bf8f061fad": "Não foi possível salvar as configurações.",
   "3de25d9875977472": "Provedores de controle de versão",
   "fafcf022ae34940d": "Verificar novamente",
+  "893a048d8c3dccf7": "Adicione e altere rastreadores de issues no T3 Code na web ou no desktop.",
   "a7c420e54506ca34": "Rastreadores de issues",
   "229280e12ae9023f": "Conecte este ambiente para alterar as configurações dele.",
   "bf8f51da569244c6": "Entrar",
@@ -3101,6 +3102,8 @@
   "20a26851a7d52523": "Remover",
   "de1ce76602af2a2d": "Outra conta",
   "27bc969b35a90c51": ["Conecte um segundo espaço de trabalho ou usuário do ", ["tracker"], "."],
+  "1ff3df2e46b0cb8b": ["Desconectar ", ["tracker"], "?"],
+  "0c64336e0621dc14": "O servidor MCP e os segredos salvos são removidos do T3 Code, e os projetos são desvinculados.",
   "4a2528bddfc4b083": "A solicitação falhou.",
   "cae1855877242c2a": "Substituindo…",
   "2972f2817ea47c52": "Conectando…",
@@ -3108,6 +3111,7 @@
   "ff4857d648aecb3d": "Conectar",
   "dfee3fb99d0ae924": "Criar um",
   "c692c133fd042255": "Desconectar",
+  "4bbcf45a5431af18": "Servidor MCP",
   "08cbda46f4044edb": "Não vinculado",
   "15c195c21d74e854": [["scope"], " do ", ["tracker"], " para ", ["project"]],
   "0aa4351f9b03a0f4": [
@@ -7954,7 +7958,13 @@
   "12ebc88b678d7a97": "Ainda não é possível navegar pelas issues deste host.",
   "bee6095ec0820dd2": "Não conectado. Adicione sua chave de API pessoal para listar as issues.",
   "6c9e9697e0097edd": "Não conectado. Adicione seu token de API para listar as issues.",
+  "4a403a2b51e4454c": "O servidor MCP não respondeu.",
   "15054a99a0bf2e22": "A credencial salva foi recusada.",
+  "e4fe1eb4a4ecbbd6": [
+    "Conectado como ",
+    ["account"],
+    " · nenhum projeto vinculado ainda. Vincule um para listar as issues dele."
+  ],
   "d1b3f4aa69283c36": [
     "Conectado como ",
     ["account"],

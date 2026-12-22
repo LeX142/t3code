@@ -14,13 +14,13 @@ import {
   PullRequestLabelChip,
   PullRequestMetaLine,
 } from "../pullRequest/pullRequestPresentation";
-import { IssueStateGlyph, issueTrackerPresentation } from "./issuePresentation";
+import { IssueStateGlyph, useIssueTrackerPresentation } from "./issuePresentation";
 
 /** The issue panel while its detail loads, showing what the list row already knows. */
 export function IssueDetailGhost({ seed }: { seed?: IssueListEntry | null }) {
   const gt = useGT();
   const messages = useMessages();
-  const tracker = seed ? issueTrackerPresentation(seed.tracker) : null;
+  const tracker = useIssueTrackerPresentation(seed?.tracker ?? "");
   return (
     <div
       role="status"
@@ -30,7 +30,7 @@ export function IssueDetailGhost({ seed }: { seed?: IssueListEntry | null }) {
         !seed && "motion-safe:animate-skeleton",
       )}
     >
-      {seed && tracker ? (
+      {seed ? (
         <>
           <PullRequestDetailTitleRow className="gap-2">
             <IssueStateGlyph state={seed.state} />

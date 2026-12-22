@@ -50,7 +50,7 @@ import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { chooseOption, promptSecret, showAlert } from "../../ui/uikit.ts";
+import { chooseOption, confirmAlert, promptSecret, showAlert } from "../../ui/uikit.ts";
 import { Note, SettingsPage, Switch, TextBlock } from "./controls.tsx";
 import { type SettingsTarget, settingsTargetsAtom } from "./EnvironmentPicker.tsx";
 import { sourceControlMarks } from "./sourceControlIcons/index.ts";
@@ -359,6 +359,8 @@ function EnvironmentProviders(props: {
   );
 }
 
+const ADDED_IN_WEB = msg("Add and change issue trackers in T3 Code on the web or desktop.");
+
 function EnvironmentTrackers(props: { readonly target: SettingsTarget }) {
   const navigation = useNavigation<Navigation>();
   const m = useMessages();
@@ -376,11 +378,16 @@ function EnvironmentTrackers(props: { readonly target: SettingsTarget }) {
     ) : null;
   }
   return (
-    <GroupedSection title={m(msg("Issue trackers"))}>
+    <GroupedSection
+      title={m(msg("Issue trackers"))}
+      {...(props.target.serverConfig.environment.capabilities.customIssueTrackers === true
+        ? { footer: m(ADDED_IN_WEB) }
+        : {})}
+    >
       {trackers.map((tracker) => (
         <IntegrationRow
           key={`${tracker.tracker}-${tracker.accountId ?? ""}`}
-          icon={<Mark mark={`tracker-${tracker.tracker}`} fallback="circle.dashed" />}
+          icon={<Mark mark={`tracker-${tracker.tracker}`} fallback="ticket" />}
           label={
             tracker.workspace
               ? `${tracker.displayName} · ${tracker.workspace}`
@@ -832,6 +839,7 @@ function SourceControlHostFieldsForm(props: {
 
 export function IssueTrackerScreen() {
   const params = useRoute().params as SettingsRoutes["IssueTracker"];
+  const navigation = useNavigation<Navigation>();
   const m = useMessages();
   const { environmentId } = params;
   const { environment, canWrite } = useDetailEnvironment(environmentId);
@@ -851,6 +859,7 @@ export function IssueTrackerScreen() {
   const bindings = issueTrackerBindings(query.data);
   const usable = tracker.connected && tracker.account !== null;
   const canAddAccount =
+    tracker.mcpServer === undefined &&
     params.accountId === undefined &&
     (tracker.connected ||
       (query.data?.accounts ?? []).some((account) => account.tracker === tracker.tracker)) &&
@@ -858,12 +867,25 @@ export function IssueTrackerScreen() {
   return (
     <SettingsPage lazy>
       <Note>{issueTrackerSummary(tracker, bindings, m)}</Note>
-      <IssueTrackerCredentialForm
-        title={tracker.credential.label}
-        environmentId={environmentId}
-        tracker={tracker}
-        disabled={disabled}
-      />
+      {tracker.mcpServer === undefined ? (
+        <IssueTrackerCredentialForm
+          title={tracker.credential.label}
+          environmentId={environmentId}
+          tracker={tracker}
+          disabled={disabled}
+        />
+      ) : (
+        <AddedIssueTrackerSection
+          environmentId={environmentId}
+          name={tracker.displayName}
+          server={tracker.mcpServer}
+          disabled={disabled}
+          onRemoved={() => {
+            query.refresh();
+            navigation.goBack();
+          }}
+        />
+      )}
       {usable && hasIssueTrackerTeams(tracker, bindings) ? (
         <IssueTrackerProjectsSection
           environmentId={environmentId}
@@ -885,6 +907,63 @@ export function IssueTrackerScreen() {
         />
       ) : null}
     </SettingsPage>
+  );
+}
+
+/** Removes a tracker the user added. Its MCP server is set up in the web or desktop app. */
+function AddedIssueTrackerSection(props: {
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+  readonly server: string;
+  readonly disabled: boolean;
+  readonly onRemoved: () => void;
+}) {
+  const m = useMessages();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const remove = async () => {
+    const confirmed = await confirmAlert({
+      title: m(msg`Disconnect ${{ tracker: props.name }}?`),
+      message: m(
+        msg(
+          "Its MCP server and saved secrets are removed from T3 Code, and its projects are unlinked.",
+        ),
+      ),
+      confirmTitle: m(msg("Disconnect")),
+      destructive: true,
+    });
+    if (!confirmed) return;
+    setBusy(true);
+    setFailure(null);
+    const result = await runAtomCommand(
+      appAtomRegistry,
+      serverEnvironment.updateSettings,
+      {
+        environmentId: props.environmentId,
+        input: { patch: { mcpServers: { [props.server]: null } } },
+      },
+      { reportFailure: false },
+    );
+    setBusy(false);
+    if (AsyncResult.isFailure(result)) {
+      setFailure(saveFailure(result));
+      return;
+    }
+    props.onRemoved();
+  };
+  return (
+    <>
+      <GroupedSection title={m(msg("MCP server"))} footer={m(ADDED_IN_WEB)}>
+        <ActionLine
+          icon="xmark.circle"
+          title={m(msg("Disconnect"))}
+          destructive
+          disabled={props.disabled || busy}
+          onPress={() => void remove()}
+        />
+      </GroupedSection>
+      {failure ? <Note tone="danger">{failure}</Note> : null}
+    </>
   );
 }
 

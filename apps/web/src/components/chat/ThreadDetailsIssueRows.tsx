@@ -17,7 +17,7 @@ import { setThreadDetailsExpanded, useThreadDetailsExpanded } from "~/threadDeta
 import {
   IssueGlyph,
   issueStatePresentation,
-  issueTrackerPresentation,
+  useIssueTrackerPresentation,
 } from "../issue/issuePresentation";
 import {
   PULL_REQUEST_ROW_CLASS,
@@ -53,7 +53,7 @@ function LinkedIssueRow({
     (configs) => configs.get(threadRef.environmentId)?.environment.capabilities.issues === true,
   );
   const detail = useLinkedIssueDetail(threadRef.environmentId, link, mountScope);
-  const trackerPresentation = issueTrackerPresentation(link.tracker);
+  const trackerPresentation = useIssueTrackerPresentation(link.tracker);
   const state = detail === null ? null : issueStatePresentation(detail.state);
   const Icon = state?.Icon ?? IssueGlyph.issue;
   const title = detail?.title ?? link.title;

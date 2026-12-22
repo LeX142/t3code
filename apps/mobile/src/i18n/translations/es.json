@@ -3048,6 +3048,7 @@
   "4167f1bf8f061fad": "No se pudieron guardar los ajustes.",
   "3de25d9875977472": "Proveedores de control de versiones",
   "fafcf022ae34940d": "Volver a escanear",
+  "893a048d8c3dccf7": "Añade y cambia los gestores de issues en T3 Code en la web o el escritorio.",
   "a7c420e54506ca34": "Gestores de issues",
   "229280e12ae9023f": "Conecta este entorno para cambiar sus ajustes.",
   "bf8f51da569244c6": "Iniciar sesión",
@@ -3104,6 +3105,8 @@
   "20a26851a7d52523": "Quitar",
   "de1ce76602af2a2d": "Otra cuenta",
   "27bc969b35a90c51": ["Conecta un segundo espacio de trabajo o usuario de ", ["tracker"], "."],
+  "1ff3df2e46b0cb8b": ["¿Desconectar ", ["tracker"], "?"],
+  "0c64336e0621dc14": "Su servidor MCP y los secretos guardados se eliminan de T3 Code, y sus proyectos se desvinculan.",
   "4a2528bddfc4b083": "La solicitud falló.",
   "cae1855877242c2a": "Reemplazando…",
   "2972f2817ea47c52": "Conectando…",
@@ -3111,6 +3114,7 @@
   "ff4857d648aecb3d": "Conectar",
   "dfee3fb99d0ae924": "Crear uno",
   "c692c133fd042255": "Desconectar",
+  "4bbcf45a5431af18": "Servidor MCP",
   "08cbda46f4044edb": "Sin vincular",
   "15c195c21d74e854": [["scope"], " de ", ["tracker"], " para ", ["project"]],
   "0aa4351f9b03a0f4": [
@@ -7966,7 +7970,13 @@
   "12ebc88b678d7a97": "Todavía no se pueden explorar las issues de este host.",
   "bee6095ec0820dd2": "Sin conexión. Añade tu clave de API personal para listar sus issues.",
   "6c9e9697e0097edd": "Sin conexión. Añade tu token de API para listar sus issues.",
+  "4a403a2b51e4454c": "El servidor MCP no respondió.",
   "15054a99a0bf2e22": "Se rechazó la credencial guardada.",
+  "e4fe1eb4a4ecbbd6": [
+    "Conectado como ",
+    ["account"],
+    " · aún no hay proyectos vinculados. Vincula uno para listar sus issues."
+  ],
   "d1b3f4aa69283c36": [
     "Conectado como ",
     ["account"],

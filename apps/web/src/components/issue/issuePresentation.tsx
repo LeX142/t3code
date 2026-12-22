@@ -1,10 +1,13 @@
+import { useAtomValue } from "@effect/atom-react";
 import type { IssueState, IssueTrackerKind } from "@t3tools/contracts";
+import { addedIssueTrackerName } from "@t3tools/client-runtime/state/issue-trackers";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { CircleCheckIcon, CircleDotIcon, CircleSlashIcon, TicketIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { JiraIcon, LinearIcon, type Icon } from "~/components/Icons";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
+import { environmentPresentations } from "~/state/presentation";
 
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { PULL_REQUEST_STATE_PRESENTATION } from "../pullRequest/pullRequestIcons";
@@ -17,12 +20,25 @@ const STANDALONE_TRACKERS: Partial<Record<string, { providerName: string; Icon: 
   jira: { providerName: "Jira", Icon: JiraIcon },
 };
 
-/** A git host's tracker wears the host's own icon and name; a standalone tracker wears its kind. */
-export function issueTrackerPresentation(tracker: IssueTrackerKind | string) {
+/**
+ * A git host's tracker wears the host's own icon and name; a standalone tracker wears its kind.
+ * `addedName` is what the user called a tracker they added.
+ */
+export function issueTrackerPresentation(
+  tracker: IssueTrackerKind | string,
+  addedName: string | null = null,
+) {
   if (sourceControlClients.find(tracker) !== undefined) {
     return getSourceControlPresentationForKind(tracker);
   }
-  return STANDALONE_TRACKERS[tracker] ?? { providerName: tracker, Icon: TicketIcon };
+  return STANDALONE_TRACKERS[tracker] ?? { providerName: addedName ?? tracker, Icon: TicketIcon };
+}
+
+export function useIssueTrackerPresentation(tracker: IssueTrackerKind | string) {
+  const addedName = useAtomValue(environmentPresentations.serverConfigsAtom, (configs) =>
+    addedIssueTrackerName(tracker, configs.values()),
+  );
+  return issueTrackerPresentation(tracker, addedName);
 }
 
 /**

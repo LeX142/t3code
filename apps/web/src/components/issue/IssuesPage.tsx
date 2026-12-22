@@ -10,7 +10,10 @@ import {
   createIssuePageRereader,
   type HeldIssuePage,
 } from "@t3tools/client-runtime/issue-list";
-import { issueTrackerDetailText } from "@t3tools/client-runtime/state/issue-trackers";
+import {
+  addedIssueTrackerName,
+  issueTrackerDetailText,
+} from "@t3tools/client-runtime/state/issue-trackers";
 import { issueEntryKey } from "@t3tools/client-runtime/state/issues";
 import { leftOutEnvironmentIds } from "@t3tools/client-runtime/state/workspace";
 import type {
@@ -117,7 +120,7 @@ import {
 } from "~/rightPanelStore";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { useProjects } from "~/state/entities";
+import { useProjects, useServerConfigs } from "~/state/entities";
 import { useEnvironments, useIssuesSupported } from "~/state/environments";
 import { issueEnvironment, useIssueList } from "~/state/issues";
 import { environmentSummaries } from "~/state/presentation";
@@ -178,6 +181,7 @@ function hostOptionsFor(
   trackers: ReadonlyArray<IssueTrackerSummary>,
   chosen: string | undefined,
   resolve: MessageResolver,
+  addedName: (tracker: string) => string | null,
 ) {
   const hosts = new Map<string, IssueTrackerSummary>();
   const ordered = [...trackers].sort((a, b) =>
@@ -197,9 +201,10 @@ function hostOptionsFor(
     ...[...hosts.values()].map((tracker) => ({
       value: tracker.host,
       label:
-        hosts.size > 1 && issueTrackerPresentation(tracker.tracker).providerName === tracker.host
+        addedName(tracker.tracker) ??
+        (hosts.size > 1 && issueTrackerPresentation(tracker.tracker).providerName === tracker.host
           ? tracker.host
-          : `${issueTrackerPresentation(tracker.tracker).providerName} (${tracker.host})`,
+          : `${issueTrackerPresentation(tracker.tracker).providerName} (${tracker.host})`),
       Icon: issueTrackerPresentation(tracker.tracker).Icon,
       ...(tracker.configured
         ? {}
@@ -216,6 +221,7 @@ function hostOptionsFor(
 export function IssuesPage() {
   const gt = useGT();
   const resolve = useMessages();
+  const serverConfigs = useServerConfigs();
   const navigate = useNavigate({ from: "/issues" });
   const search = useSearch({ from: "/_chat/issues" });
   const { environments } = useEnvironments();
@@ -391,10 +397,13 @@ export function IssuesPage() {
     projects.filter((project) => !hiddenProjects.has(pullRequestProjectKey(project))),
   );
 
+  const addedTrackerName = (tracker: string) =>
+    addedIssueTrackerName(tracker, serverConfigs.values());
   const hostOptions = hostOptionsFor(
     [...held.values()].flatMap((page) => page.answer.trackers),
     search.host,
     resolve,
+    addedTrackerName,
   );
 
   const updateSearch = (patch: { [Key in keyof IssuesSearch]?: IssuesSearch[Key] | undefined }) => {
@@ -672,7 +681,8 @@ export function IssuesPage() {
         </div>
       ) : null}
       {groups.map((group) => {
-        const presentation = issueTrackerPresentation(group.tracker.tracker);
+        const addedName = addedTrackerName(group.tracker.tracker);
+        const presentation = issueTrackerPresentation(group.tracker.tracker, addedName);
         const showScope = new Set(group.rows.map((row) => row.scope.toLowerCase())).size > 1;
         return (
           <section key={issueTrackerKey(group.tracker)} className="flex flex-col gap-1">
@@ -680,7 +690,8 @@ export function IssuesPage() {
               <presentation.Icon aria-hidden className="size-3.5 shrink-0" />
               <span className="shrink-0">{presentation.providerName}</span>
               <span className="min-w-0 truncate font-normal">
-                {presentation.providerName.toLowerCase() !== group.tracker.host
+                {addedName === null &&
+                presentation.providerName.toLowerCase() !== group.tracker.host
                   ? `· ${group.tracker.host} `
                   : null}
                 ·{" "}

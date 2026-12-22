@@ -12,7 +12,10 @@ import {
   type IssueProjectFilter,
 } from "@t3tools/client-runtime/issue-list";
 import type { MergedIssueList } from "@t3tools/client-runtime/state/issues";
-import { issueTrackerDetailText } from "@t3tools/client-runtime/state/issue-trackers";
+import {
+  addedIssueTrackerName,
+  issueTrackerDetailText,
+} from "@t3tools/client-runtime/state/issue-trackers";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type {
   EnvironmentId,
@@ -49,6 +52,7 @@ import {
 } from "../../state/forge.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { environmentProjects } from "../../state/threads.ts";
+import { environmentServerConfigsAtom } from "../../state/threadList.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { ButtonChip, ChipRow, FilterMenuChip } from "../../ui/MenuChips.tsx";
 import { filterGroup, NavigationBar } from "../../ui/NavigationBar.tsx";
@@ -196,8 +200,9 @@ function issueListModel(input: {
   readonly query: string;
   readonly sort: IssueListSort;
   readonly resolve: MessageResolver;
+  readonly configs: Parameters<typeof addedIssueTrackerName>[1];
 }) {
-  const { held, list, environments, project, query, sort, resolve: m } = input;
+  const { configs, held, list, environments, project, query, sort, resolve: m } = input;
   const capable = environments.filter((environment) => environment.issues);
   const reachable = capable.filter((environment) => environment.connected);
   const scopedCapable =
@@ -219,7 +224,7 @@ function issueListModel(input: {
       ...(group.tracker.configured
         ? []
         : [
-            `${group.tracker.host}: ${group.tracker.detail === null ? m(msg("This tracker cannot be read.")) : issueTrackerDetailText(group.tracker.detail, m)}`,
+            `${addedIssueTrackerName(group.tracker.tracker, configs) ?? group.tracker.host}: ${group.tracker.detail === null ? m(msg("This tracker cannot be read.")) : issueTrackerDetailText(group.tracker.detail, m)}`,
           ]),
       ...group.errors.map((error) => `${error.projectTitle}: ${error.message}`),
     ]),
@@ -291,6 +296,7 @@ export function IssuesScreen() {
   const insets = useSafeArea("left", "right");
   const listBottomPadding = useListBottomPadding(16);
   const environments = useAtomValue(forgeEnvironmentsAtom);
+  const configs = useAtomValue(environmentServerConfigsAtom);
   const projects = useAtomValue(environmentProjects.projectsAtom);
   const [state, setState] = useState<IssueListState>("open");
   const [involvement, setInvolvement] = useState<IssueInvolvement>("all");
@@ -409,6 +415,7 @@ export function IssuesScreen() {
   const model = useMemo(
     () =>
       issueListModel({
+        configs: configs.values(),
         held,
         list,
         environments,
@@ -418,7 +425,7 @@ export function IssuesScreen() {
         sort,
         resolve: m,
       }),
-    [environments, held, list, m, project, query, scopedProjects, sort],
+    [configs, environments, held, list, m, project, query, scopedProjects, sort],
   );
 
   const resetPages = () =>

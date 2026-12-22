@@ -90,7 +90,11 @@ import { IssueThreadLinks } from "./IssueThreadLinks";
 import { WorkflowRunsAbout } from "../workflows/WorkflowRunsAbout";
 import { ReactionBar } from "../pullRequest/PullRequestReactions";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
-import { IssueGlyph, issueTrackerPresentation, issueStatePresentation } from "./issuePresentation";
+import {
+  IssueGlyph,
+  issueStatePresentation,
+  useIssueTrackerPresentation,
+} from "./issuePresentation";
 
 function IssueReactionBar({
   reactions,
@@ -519,6 +523,7 @@ export function IssueDetailPanel({
     });
   }, [scrollKey]);
 
+  const tracker = useIssueTrackerPresentation(detail?.tracker ?? reference.tracker);
   if (detail === null) {
     const hostUrl = url ?? listEntry?.url;
     if (detailQuery.error !== null && !detailQuery.isPending) {
@@ -533,7 +538,7 @@ export function IssueDetailPanel({
                 host: {
                   url: hostUrl,
                   threadRef,
-                  openLabel: gt`Open on ${{ provider: issueTrackerPresentation(reference.tracker).providerName }}`,
+                  openLabel: gt`Open on ${{ provider: tracker.providerName }}`,
                 },
               }
             : {})}
@@ -571,7 +576,6 @@ export function IssueDetailPanel({
   const canAssign = access.assignees;
   const canReact = access.react;
   const otherStates = access.states;
-  const tracker = issueTrackerPresentation(detail.tracker);
   const currentState = issueStatePresentation(detail.state);
 
   const host = reference.host === undefined ? {} : { host: reference.host };

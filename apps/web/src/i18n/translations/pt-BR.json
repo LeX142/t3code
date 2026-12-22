@@ -3397,7 +3397,13 @@
   "12ebc88b678d7a97": "Ainda não é possível navegar pelas issues deste host.",
   "bee6095ec0820dd2": "Não conectado. Adicione sua chave de API pessoal para listar as issues.",
   "6c9e9697e0097edd": "Não conectado. Adicione seu token de API para listar as issues.",
+  "4a403a2b51e4454c": "O servidor MCP não respondeu.",
   "15054a99a0bf2e22": "A credencial salva foi recusada.",
+  "e4fe1eb4a4ecbbd6": [
+    "Conectado como ",
+    ["account"],
+    " · nenhum projeto vinculado ainda. Vincule um para listar as issues dele."
+  ],
   "d1b3f4aa69283c36": [
     "Conectado como ",
     ["account"],
@@ -17492,11 +17498,15 @@
   ],
   "e913ae62f3907911": "Você será desconectado dos sites dele. As abas do navegador do servidor abertas neste perfil fecham agora.",
   "7a4464dfc6c856e5": "Limpar dados",
+  "a728805fbe80996a": ["Conectado como ", ["account"], "."],
+  "f67f82be88784bd5": "Adicionar um rastreador de issues",
+  "05dff054f4d041b6": ["Editar ", ["tracker"]],
   "a7c420e54506ca34": "Rastreadores de issues",
   "6098c24bf1ab71d1": "Não foi possível carregar os rastreadores de issues",
   "81166a3a6d78cf1e": ["Informe primeiro ", ["field"], "."],
   "0d38cd39d91bbb34": ["Mostrar ou ocultar detalhes de ", ["tracker"]],
   "97b38194c60f3fc7": ["Desconectar ", ["tracker"]],
+  "4bbcf45a5431af18": "Servidor MCP",
   "0aa4351f9b03a0f4": [
     "Escolha um ou mais ",
     ["scope"],
@@ -17509,6 +17519,7 @@
   "de1ce76602af2a2d": "Outra conta",
   "27bc969b35a90c51": ["Conecte um segundo espaço de trabalho ou usuário do ", ["tracker"], "."],
   "88800e359e197493": ["Para a nova conta do ", ["tracker"], "."],
+  "8f94703e359ec8af": "Não funciona",
   "a2d95d39d3398bda": "Credencial recusada",
   "9eae463720500113": "Armazenado no servidor.",
   "b6e27ab2537ef874": "Criar um",
@@ -17870,6 +17881,8 @@
   "d3262164682ff1f5": ["Editar ", ["server"]],
   "66436082d2f0231b": ["Adicionar ", ["server"], " ao T3 Code"],
   "8c7e8e15a62e2dea": "Como o T3 Code o acessa",
+  "bab4bf5b8216e8ee": "Qualquer rastreador com um servidor MCP que ofereça as ferramentas de issues do T3 Code. O servidor é executado neste ambiente ou acessado a partir dele.",
+  "f143732e89d2d71f": "Digite um nome para o rastreador.",
   "b9c4c7d3dfe7987e": "Registro do cliente",
   "e97d4e7821636f8b": "Salvo. Digite para substituir.",
   "29dd981bf838aad1": "Só se o cliente tiver um",
@@ -17898,6 +17911,10 @@
     },
     " para ler um valor das variáveis do ambiente em vez de salvá-lo aqui."
   ],
+  "58b507af25b406cc": "Dar o servidor também aos agentes",
+  "d1501486b2ecdf5e": "De qualquer forma, os agentes leem as issues pelo T3 Code.",
+  "a1de1eb6dccacd9f": "Este rastreador de issues não existe mais.",
+  "94de80030cf42508": "Adicionar rastreador",
   "8bc4b2121710b2ea": "Registro do cliente",
   "5f35cdb6701a255d": "Automático",
   "503855211a14e0ae": "Manual",
@@ -20828,6 +20845,11 @@
   "3945df5ce3096fc9": ["Sair de ", ["server"]],
   "ca1bdac0c5379462": ["Verificar ", ["server"], " de novo"],
   "68175de4e6df4d1d": ["Remover ", ["server"], "?"],
+  "629c352d6894a569": [
+    "Os projetos vinculados ao rastreador de issues ",
+    ["tracker"],
+    " serão desvinculados."
+  ],
   "88159ef0732ea254": [
     [
       "count",
@@ -21453,7 +21475,7 @@
   "c20dc0afc7217fec": "pull automático branch padrão checkout atual fast forward upstream",
   "28245cf117e2dba3": "Método de merge padrão",
   "05687ad16a38bd2d": "pull request merge mesclar squash rebase último selecionado",
-  "8741aa00df2aae1a": "linear jira issues rastreador equipe chave api conectar vincular projeto",
+  "84e45565aa47fb0a": "linear jira issues rastreador equipe chave api conectar vincular projeto personalizado servidor mcp adicionar token",
   "c3b53d05717c10dd": "Controle de versão",
   "21eb8942d936fa12": "Intervalo do git fetch",
   "ae890328c0aa7f00": "automático remoto branch atualização em segundo plano credenciais chaves de segurança segundos desativado",

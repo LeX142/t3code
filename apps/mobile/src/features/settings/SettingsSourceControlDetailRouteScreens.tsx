@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { StaticScreenProps } from "@react-navigation/native";
+import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import {
   hasIssueTrackerTeams,
   issueTrackerBindings,
@@ -28,6 +28,7 @@ import { serverEnvironment } from "../../state/server";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { sourceControlEnvironment } from "../../state/sourceControl";
 import {
+  AddedIssueTrackerForm,
   IssueTrackerCredentialForm,
   IssueTrackerProjectRows,
 } from "./components/IssueTrackerSection";
@@ -174,6 +175,7 @@ export function SettingsIssueTrackerRouteScreen({
 }>) {
   const gt = useGT();
   const messages = useMessages();
+  const navigation = useNavigation();
   const { environmentId } = route.params;
   const { environment, canWrite } = useDetailEnvironment(environmentId);
   const query = useEnvironmentQuery(
@@ -187,6 +189,7 @@ export function SettingsIssueTrackerRouteScreen({
   const usable = tracker?.connected === true && tracker.account !== null;
   const canAddAccount =
     tracker !== undefined &&
+    tracker.mcpServer === undefined &&
     route.params.accountId === undefined &&
     (tracker.connected ||
       (query.data?.accounts ?? []).some((account) => account.tracker === tracker.tracker)) &&
@@ -200,13 +203,31 @@ export function SettingsIssueTrackerRouteScreen({
           <Text selectable className="px-2 text-sm text-foreground-muted">
             {issueTrackerSummary(tracker, issueTrackerBindings(query.data), messages)}
           </Text>
-          <SettingsSection title={tracker.credential.label}>
-            <IssueTrackerCredentialForm
-              environmentId={environmentId}
-              tracker={tracker}
-              disabled={disabled}
-            />
-          </SettingsSection>
+          {tracker.mcpServer === undefined ? (
+            <SettingsSection title={tracker.credential.label}>
+              <IssueTrackerCredentialForm
+                environmentId={environmentId}
+                tracker={tracker}
+                disabled={disabled}
+              />
+            </SettingsSection>
+          ) : (
+            <SettingsSection
+              title={gt`MCP server`}
+              footer={gt`Add and change issue trackers in T3 Code on the web or desktop.`}
+            >
+              <AddedIssueTrackerForm
+                environmentId={environmentId}
+                name={tracker.displayName}
+                server={tracker.mcpServer}
+                disabled={disabled}
+                onRemoved={() => {
+                  query.refresh();
+                  navigation.goBack();
+                }}
+              />
+            </SettingsSection>
+          )}
           {usable && hasIssueTrackerTeams(tracker, issueTrackerBindings(query.data)) ? (
             <SettingsSection
               title={gt`Projects`}

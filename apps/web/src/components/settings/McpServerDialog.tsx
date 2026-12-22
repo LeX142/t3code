@@ -436,7 +436,7 @@ function McpServerForm({
   );
 }
 
-function Field({
+export function Field({
   label,
   problem,
   children,
@@ -493,7 +493,7 @@ function ProblemText({ problem }: { readonly problem: McpServerDraftProblem }) {
   );
 }
 
-function VariableRow({
+export function VariableRow({
   variable,
   http,
   problem,

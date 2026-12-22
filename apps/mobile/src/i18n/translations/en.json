@@ -3002,6 +3002,7 @@
   "4167f1bf8f061fad": "The settings could not be saved.",
   "3de25d9875977472": "Source control providers",
   "fafcf022ae34940d": "Scan again",
+  "893a048d8c3dccf7": "Add and change issue trackers in T3 Code on the web or desktop.",
   "a7c420e54506ca34": "Issue trackers",
   "229280e12ae9023f": "Connect this environment to change its settings.",
   "bf8f51da569244c6": "Sign in",
@@ -3058,6 +3059,8 @@
   "20a26851a7d52523": "Remove",
   "de1ce76602af2a2d": "Another account",
   "27bc969b35a90c51": ["Connect a second ", ["tracker"], " workspace or user."],
+  "1ff3df2e46b0cb8b": ["Disconnect ", ["tracker"], "?"],
+  "0c64336e0621dc14": "Its MCP server and saved secrets are removed from T3 Code, and its projects are unlinked.",
   "4a2528bddfc4b083": "The request failed.",
   "cae1855877242c2a": "Replacing…",
   "2972f2817ea47c52": "Connecting…",
@@ -3065,6 +3068,7 @@
   "ff4857d648aecb3d": "Connect",
   "dfee3fb99d0ae924": "Create one",
   "c692c133fd042255": "Disconnect",
+  "4bbcf45a5431af18": "MCP server",
   "08cbda46f4044edb": "Not bound",
   "15c195c21d74e854": [["tracker"], " ", ["scope"], " for ", ["project"]],
   "0aa4351f9b03a0f4": [
@@ -7815,7 +7819,13 @@
   "12ebc88b678d7a97": "Issues cannot be browsed for this host yet.",
   "bee6095ec0820dd2": "Not connected. Add your personal API key to list its issues.",
   "6c9e9697e0097edd": "Not connected. Add your API token to list its issues.",
+  "4a403a2b51e4454c": "The MCP server did not answer.",
   "15054a99a0bf2e22": "The saved credential was rejected.",
+  "e4fe1eb4a4ecbbd6": [
+    "Connected as ",
+    ["account"],
+    " · no projects linked yet. Link one to list its issues."
+  ],
   "d1b3f4aa69283c36": [
     "Connected as ",
     ["account"],

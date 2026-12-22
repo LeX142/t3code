@@ -33,6 +33,19 @@ describe("MCP server form", () => {
     });
   });
 
+  it("keeps a server an issue tracker, and never makes one from what is imported", () => {
+    const tracker: McpServerConfig = {
+      enabled: false,
+      transport: { type: "stdio", command: "tracker-mcp", args: [], env: [] },
+      issueTracker: { kind: "mcp-sample", name: "Sample" },
+    };
+    expect(configOf(draftOf("sample", tracker.transport), tracker)).toEqual(tracker);
+    // An agent's config is foreign data: only its transport is read.
+    expect(configOf(draftOf("sample", tracker.transport), { enabled: true })).not.toHaveProperty(
+      "issueTracker",
+    );
+  });
+
   it("keeps arguments exactly unless they're edited", () => {
     const args = ["--label", "", "two\nlines"];
     const draft = draftOf("notes", { type: "stdio", command: "notes-mcp", args, env: [] });

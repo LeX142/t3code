@@ -3022,6 +3022,7 @@
   "4167f1bf8f061fad": "Inställningarna kunde inte sparas.",
   "3de25d9875977472": "Leverantörer av versionshantering",
   "fafcf022ae34940d": "Sök igen",
+  "893a048d8c3dccf7": "Lägg till och ändra ärendehanterare i T3 Code på webben eller datorn.",
   "a7c420e54506ca34": "Ärendehanterare",
   "229280e12ae9023f": "Anslut den här miljön för att ändra dess inställningar.",
   "bf8f51da569244c6": "Inloggning",
@@ -3078,6 +3079,8 @@
   "20a26851a7d52523": "Ta bort",
   "de1ce76602af2a2d": "Ett konto till",
   "27bc969b35a90c51": ["Anslut en andra ", ["tracker"], "-arbetsyta eller användare."],
+  "1ff3df2e46b0cb8b": ["Koppla från ", ["tracker"], "?"],
+  "0c64336e0621dc14": "MCP-servern och dess sparade hemligheter tas bort från T3 Code, och projekten avlänkas.",
   "4a2528bddfc4b083": "Begäran misslyckades.",
   "cae1855877242c2a": "Ersätter…",
   "2972f2817ea47c52": "Ansluter…",
@@ -3085,6 +3088,7 @@
   "ff4857d648aecb3d": "Anslut",
   "dfee3fb99d0ae924": "Skapa en",
   "c692c133fd042255": "Koppla från",
+  "4bbcf45a5431af18": "MCP-server",
   "08cbda46f4044edb": "Inte kopplad",
   "15c195c21d74e854": [["scope"], " i ", ["tracker"], " för ", ["project"]],
   "0aa4351f9b03a0f4": [
@@ -7899,7 +7903,13 @@
   "12ebc88b678d7a97": "Det går inte att bläddra bland ärenden för den här värden än.",
   "bee6095ec0820dd2": "Inte ansluten. Lägg till din personliga API-nyckel för att lista dess ärenden.",
   "6c9e9697e0097edd": "Inte ansluten. Lägg till din API-token för att lista dess ärenden.",
+  "4a403a2b51e4454c": "MCP-servern svarade inte.",
   "15054a99a0bf2e22": "Den sparade autentiseringsuppgiften avvisades.",
+  "e4fe1eb4a4ecbbd6": [
+    "Ansluten som ",
+    ["account"],
+    " · inga projekt länkade än. Länka ett för att lista dess ärenden."
+  ],
   "d1b3f4aa69283c36": [
     "Ansluten som ",
     ["account"],

@@ -3403,7 +3403,13 @@
   "12ebc88b678d7a97": "Todavía no se pueden explorar las issues de este host.",
   "bee6095ec0820dd2": "Sin conexión. Añade tu clave de API personal para listar sus issues.",
   "6c9e9697e0097edd": "Sin conexión. Añade tu token de API para listar sus issues.",
+  "4a403a2b51e4454c": "El servidor MCP no respondió.",
   "15054a99a0bf2e22": "Se rechazó la credencial guardada.",
+  "e4fe1eb4a4ecbbd6": [
+    "Conectado como ",
+    ["account"],
+    " · aún no hay proyectos vinculados. Vincula uno para listar sus issues."
+  ],
   "d1b3f4aa69283c36": [
     "Conectado como ",
     ["account"],
@@ -17448,11 +17454,15 @@
   ],
   "e913ae62f3907911": "Se cerrará tu sesión en sus sitios. Las pestañas del navegador del servidor abiertas en este perfil se cierran ahora.",
   "7a4464dfc6c856e5": "Borrar datos",
+  "a728805fbe80996a": ["Conectado como ", ["account"], "."],
+  "f67f82be88784bd5": "Añadir un gestor de issues",
+  "05dff054f4d041b6": ["Editar ", ["tracker"]],
   "a7c420e54506ca34": "Gestores de issues",
   "6098c24bf1ab71d1": "No se pudieron cargar los gestores de issues",
   "81166a3a6d78cf1e": ["Introduce primero ", ["field"], "."],
   "0d38cd39d91bbb34": ["Mostrar u ocultar detalles de ", ["tracker"]],
   "97b38194c60f3fc7": ["Desconectar ", ["tracker"]],
+  "4bbcf45a5431af18": "Servidor MCP",
   "0aa4351f9b03a0f4": [
     "Elige uno o más ",
     ["scope"],
@@ -17465,6 +17475,7 @@
   "de1ce76602af2a2d": "Otra cuenta",
   "27bc969b35a90c51": ["Conecta un segundo espacio de trabajo o usuario de ", ["tracker"], "."],
   "88800e359e197493": ["Para la nueva cuenta de ", ["tracker"], "."],
+  "8f94703e359ec8af": "No funciona",
   "a2d95d39d3398bda": "Credencial rechazada",
   "9eae463720500113": "Guardado en el servidor.",
   "b6e27ab2537ef874": "Crear uno",
@@ -17832,6 +17843,8 @@
   "d3262164682ff1f5": ["Editar ", ["server"]],
   "66436082d2f0231b": ["Añadir ", ["server"], " a T3 Code"],
   "8c7e8e15a62e2dea": "Cómo lo alcanza T3 Code",
+  "bab4bf5b8216e8ee": "Cualquier gestor con un servidor MCP que ofrezca las herramientas de issues de T3 Code. El servidor se ejecuta en este entorno o se accede a él desde aquí.",
+  "f143732e89d2d71f": "Introduce un nombre para el gestor.",
   "b9c4c7d3dfe7987e": "Registro del cliente",
   "e97d4e7821636f8b": "Guardado. Escribe para reemplazarlo.",
   "29dd981bf838aad1": "Solo si el cliente tiene uno",
@@ -17860,6 +17873,10 @@
     },
     " para leer un valor de las variables del entorno en lugar de guardarlo aquí."
   ],
+  "58b507af25b406cc": "Dar el servidor también a los agentes",
+  "d1501486b2ecdf5e": "Los agentes leen las issues mediante T3 Code en cualquier caso.",
+  "a1de1eb6dccacd9f": "Este gestor de issues ya no existe.",
+  "94de80030cf42508": "Añadir gestor",
   "8bc4b2121710b2ea": "Registro del cliente",
   "5f35cdb6701a255d": "Automático",
   "503855211a14e0ae": "Manual",
@@ -20794,6 +20811,11 @@
   "3945df5ce3096fc9": ["Cerrar sesión en ", ["server"]],
   "ca1bdac0c5379462": ["Volver a comprobar ", ["server"]],
   "68175de4e6df4d1d": ["¿Quitar ", ["server"], "?"],
+  "629c352d6894a569": [
+    "Se desvincularán los proyectos vinculados al gestor de issues ",
+    ["tracker"],
+    "."
+  ],
   "88159ef0732ea254": [
     [
       "count",
@@ -21414,7 +21436,7 @@
   "c20dc0afc7217fec": "pull automático rama predeterminada checkout actual fast forward upstream",
   "28245cf117e2dba3": "Método de merge predeterminado",
   "05687ad16a38bd2d": "pull request fusionar squash rebase último seleccionado",
-  "8741aa00df2aae1a": "linear jira issues gestor equipo clave api conectar vincular proyecto",
+  "84e45565aa47fb0a": "linear jira issues gestor equipo clave api conectar vincular proyecto personalizado servidor mcp añadir token",
   "c3b53d05717c10dd": "Control de versiones",
   "21eb8942d936fa12": "Intervalo de git fetch",
   "ae890328c0aa7f00": "automático remoto rama actualizar segundo plano credenciales llaves de seguridad segundos desactivado",
