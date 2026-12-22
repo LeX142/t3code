@@ -755,6 +755,26 @@ it.effect("signs a server in and out from Settings, and only while T3 can serve 
         );
       }),
     );
+    // T3 reads an issue tracker itself: neither Labs nor the agents' switch is in the way.
+    const extraServers = {
+      tickets: {
+        enabled: false,
+        transport: { type: "http" as const, url: "https://tickets.example/mcp", headers: [] },
+        issueTracker: { kind: "mcp-tickets", name: "Tickets", signIn: "oauth" as const },
+      },
+    };
+    yield* withToolsHarness(false, { extraServers }, ({ service, calls }) =>
+      Effect.gen(function* () {
+        const tickets = { server: McpServerName.make("tickets") };
+        yield* service.gatewaySignInStart(tickets);
+        yield* service.gatewaySignInComplete({ ...tickets, callbackUrl });
+        yield* service.gatewaySignOut(tickets);
+        assert.deepStrictEqual(
+          calls.signedOut.map(({ name }) => name),
+          ["tickets"],
+        );
+      }),
+    );
   }),
 );
 

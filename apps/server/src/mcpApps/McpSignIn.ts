@@ -10,6 +10,7 @@ import {
   type McpServerTransport,
   type McpServerName,
   type ServerSettings as ServerSettingsValue,
+  mcpIssueTrackersOf,
   mcpServerTransportSummary,
   mcpServerVariableRecord,
   ProviderMcpSignInError,
@@ -459,6 +460,7 @@ const make = Effect.gen(function* () {
       enabled: false,
       servers: [] as const,
       switchedOn: new Set<string>(),
+      trackers: new Set<string>(),
       summaries: new Map<string, string>(),
     };
     if (Option.isNone(settings)) return none;
@@ -480,7 +482,14 @@ const make = Effect.gen(function* () {
     const summaries = new Map(
       saved.map((server) => [server.name, mcpServerTransportSummary(server.transport)] as const),
     );
-    return { enabled: current.mcpGatewayEnabled, servers, switchedOn, summaries };
+    const trackers = new Set(
+      projectId !== undefined
+        ? []
+        : mcpIssueTrackersOf(current.mcpServers).flatMap(({ server, tracker }) =>
+            tracker.signIn === "oauth" ? [server] : [],
+          ),
+    );
+    return { enabled: current.mcpGatewayEnabled, servers, switchedOn, summaries, trackers };
   });
   const serversFor = ({ server, projectId }: McpGatewayServerInput) =>
     configuredServers(projectId).pipe(
@@ -611,10 +620,16 @@ const make = Effect.gen(function* () {
     input: McpGatewayServerInput,
   ) {
     const name = input.server;
-    const { enabled, servers, switchedOn } = yield* serversFor(input);
+    const { enabled, servers, switchedOn, trackers } = yield* serversFor(input);
     const server = servers.find((candidate) => candidate.name === name);
     if (server === undefined) return yield* notConfigured(input);
-    const unavailable = unavailableReason(enabled, switchedOn, server);
+    // T3 reads an issue tracker itself, whatever agents get.
+    const tracker = trackers.has(name);
+    const unavailable = unavailableReason(
+      enabled || tracker,
+      tracker ? trackers : switchedOn,
+      server,
+    );
     if (unavailable === "labs-off") {
       return yield* fail(name, "Turn on Labs → MCP gateway to sign servers in here.");
     }

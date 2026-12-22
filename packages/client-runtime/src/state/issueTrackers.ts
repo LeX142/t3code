@@ -173,6 +173,9 @@ export function issueTrackerSummary(
     );
   }
   const added = isAddedIssueTracker(tracker);
+  if (tracker.account === null && tracker.signIn === "signed-out") {
+    return resolve(msg("Not signed in. Sign in to list its issues."));
+  }
   if (tracker.account === null) {
     return (
       tracker.detail ??

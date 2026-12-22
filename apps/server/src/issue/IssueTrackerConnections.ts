@@ -182,8 +182,10 @@ const make = Effect.gen(function* () {
     );
 
   /** A tracker the user added has no credential here: its server holds whatever it needs. */
-  const customStatus = (entry: IssueTrackerRegistry.CustomIssueTracker) =>
-    entry.api.pipe(
+  const customStatus = Effect.fn("IssueTrackerConnections.customStatus")(function* (
+    entry: IssueTrackerRegistry.CustomIssueTracker,
+  ) {
+    const connection = yield* entry.api.pipe(
       Effect.flatMap((api) => status(api, null, { token: "", fields: {} })),
       // The list waits for every tracker, so a server that hangs must not hold up the others.
       Effect.timeoutOrElse({
@@ -203,6 +205,11 @@ const make = Effect.gen(function* () {
           }),
       }),
     );
+    if (entry.signedIn === undefined) return connection;
+    // Read last: a request can find the sign-in revoked and drop it.
+    const signIn = (yield* entry.signedIn) ? ("signed-in" as const) : ("signed-out" as const);
+    return { ...connection, signIn };
+  });
 
   const list: IssueTrackerConnections["Service"]["list"] = Effect.all({
     trackers: Effect.all([registry.standalone, registry.custom]).pipe(
@@ -451,6 +458,9 @@ const make = Effect.gen(function* () {
     const tracker = IssueTrackerKind.make(input.config.issueTracker?.kind ?? "mcp-draft");
     const failed = (detail: string, reason: "rejected" | "failed" = "failed") =>
       new IssueTrackerConnectionError({ tracker, reason, detail });
+    if (input.config.issueTracker?.signIn === "oauth") {
+      return yield* failed("Save the tracker, then sign in to it.", "rejected");
+    }
     const saved = yield* settings.getSettings.pipe(
       Effect.mapError(secretFailure(tracker, "The saved servers could not be read.")),
     );

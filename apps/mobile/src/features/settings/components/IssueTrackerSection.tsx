@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
   boundIssueTrackerScopes,
   issueTrackerBindInput,
@@ -7,7 +8,10 @@ import {
   issueTrackerScopeOptions,
   issueTrackerSummary,
 } from "@t3tools/client-runtime/state/issue-trackers";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  type AtomCommandResult,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import type {
   EnvironmentId,
   IssueTrackerConnection,
@@ -35,6 +39,7 @@ import { useEnvironmentQuery } from "../../../state/query";
 import { serverEnvironment } from "../../../state/server";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { ConnectionFormField } from "../../connection/ConnectionFormField";
+import { McpSignInSheet } from "../../threads/McpSignInSheet";
 import type { SettingsTarget } from "../settings-environment-filter";
 import { SettingsProviderRow } from "./SettingsProviderRow";
 import { SettingsRow } from "./SettingsRow";
@@ -270,32 +275,51 @@ export function IssueTrackerCredentialForm(props: {
   );
 }
 
-/** Removes a tracker the user added. Its MCP server is set up in the web or desktop app. */
+/** Signs in to a tracker the user added, or removes it. Its server is set up on web or desktop. */
 export function AddedIssueTrackerForm(props: {
   readonly environmentId: EnvironmentId;
   readonly name: string;
   readonly server: string;
+  readonly signIn: IssueTrackerConnection["signIn"];
   readonly disabled: boolean;
+  readonly onSignInChanged: () => void;
   readonly onRemoved: () => void;
 }) {
   const gt = useGT();
   const save = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
+  const signOut = useAtomCommand(serverEnvironment.mcpGatewaySignOut, { reportFailure: false });
+  const canSignIn = useAtomValue(
+    serverEnvironment.mcpGatewaySignInStart.permissionAtom(props.environmentId),
+  );
+  const [signingIn, setSigningIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const remove = async () => {
+  const run = async (action: () => Promise<AtomCommandResult<unknown, unknown>>) => {
     setBusy(true);
     setFailure(null);
-    const result = await save({
-      environmentId: props.environmentId,
-      input: { patch: { mcpServers: { [props.server]: null } } },
-    });
+    const result = await action();
     setBusy(false);
-    if (AsyncResult.isFailure(result)) {
-      const error = squashAtomCommandFailure(result);
-      setFailure(error instanceof Error ? error.message : gt`The request failed.`);
-      return;
+    if (!AsyncResult.isFailure(result)) return true;
+    const error = squashAtomCommandFailure(result);
+    setFailure(error instanceof Error ? error.message : gt`The request failed.`);
+    return false;
+  };
+  const leave = async () => {
+    const input = { server: props.server };
+    if (await run(() => signOut({ environmentId: props.environmentId, input }))) {
+      props.onSignInChanged();
     }
-    props.onRemoved();
+  };
+  const remove = async () => {
+    const { environmentId, server } = props;
+    const removed = await run(async () => {
+      if (props.signIn !== undefined) {
+        const left = await signOut({ environmentId, input: { server, removingFrom: null } });
+        if (AsyncResult.isFailure(left)) return left;
+      }
+      return save({ environmentId, input: { patch: { mcpServers: { [server]: null } } } });
+    });
+    if (removed) props.onRemoved();
   };
   return (
     <View className="gap-3 p-4">
@@ -304,7 +328,24 @@ export function AddedIssueTrackerForm(props: {
           {failure}
         </Text>
       ) : null}
-      <View className="flex-row justify-end">
+      <View className="flex-row justify-end gap-2">
+        {props.signIn === "signed-out" ? (
+          <Button
+            label={gt`Sign in`}
+            tone="primary"
+            size="compact"
+            disabled={!canSignIn || busy}
+            onPress={() => setSigningIn(true)}
+          />
+        ) : props.signIn === "signed-in" ? (
+          <Button
+            label={gt`Sign out`}
+            tone="secondary"
+            size="compact"
+            disabled={!canSignIn || busy}
+            onPress={() => void leave()}
+          />
+        ) : null}
         <Button
           label={gt`Disconnect`}
           tone="secondary"
@@ -322,6 +363,16 @@ export function AddedIssueTrackerForm(props: {
           }
         />
       </View>
+      {signingIn ? (
+        <McpSignInSheet
+          environmentId={props.environmentId}
+          target={{ gateway: true, server: props.server }}
+          onClose={() => {
+            setSigningIn(false);
+            props.onSignInChanged();
+          }}
+        />
+      ) : null}
     </View>
   );
 }

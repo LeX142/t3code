@@ -13,7 +13,7 @@ import * as McpClient from "effect/ai/McpClient";
 import * as McpClientError from "effect/ai/McpClientError";
 import * as McpProtocol from "effect/ai/McpProtocol";
 import type * as McpSchema from "effect/ai/McpSchema";
-import { HttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -36,6 +36,15 @@ export interface ToolRequest<A> {
   readonly args: Readonly<Record<string, unknown>>;
   readonly decode: (structuredContent: unknown) => Effect.Effect<A, Schema.SchemaError>;
   readonly write?: boolean;
+}
+
+/** The OAuth sign-in T3 holds for the server. */
+export interface SignIn {
+  /**
+   * A token to send now, or undefined without a usable sign-in. `refused` is one the server just
+   * turned down, which is refreshed first.
+   */
+  readonly token: (refused?: string) => Effect.Effect<string | undefined>;
 }
 
 interface Connection {
@@ -77,11 +86,36 @@ const refusesProtocol = ({ reason }: McpClientError.McpClientError) =>
 export const make = Effect.fnUntraced(function* (input: {
   readonly kind: IssueTrackerKind;
   readonly transport: McpServerTransport;
+  readonly signIn?: SignIn | undefined;
 }) {
-  const { kind, transport: configured } = input;
+  const { kind, transport: configured, signIn } = input;
   const secrets = secretsOf(configured);
+  let bearer: string | undefined;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const httpClient = yield* HttpClient.HttpClient;
+  const plainClient = yield* HttpClient.HttpClient;
+  const httpClient =
+    signIn === undefined
+      ? plainClient
+      : HttpClient.transform(
+          plainClient,
+          Effect.fnUntraced(function* (_unsigned, request) {
+            const send = (token: string) => {
+              bearer = token;
+              return plainClient.execute(HttpClientRequest.bearerToken(request, token)).pipe(
+                // A redirect would carry the token to an address nobody configured.
+                Effect.provideService(FetchHttpClient.RequestInit, { redirect: "manual" }),
+                Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+              );
+            };
+            const token = yield* signIn.token();
+            if (token === undefined) return yield* plainClient.execute(request);
+            const response = yield* send(token);
+            // Refused before the tool ran, so even a write can be sent again.
+            if (response.status !== 401) return response;
+            const renewed = yield* signIn.token(token);
+            return renewed === undefined || renewed === token ? response : yield* send(renewed);
+          }),
+        );
   const hostEnvironment = yield* HostProcess.Environment;
   // Not the server's own directory, which may hold a project's settings file for the binary.
   const home = yield* HostProcess.HomeDirectory;
@@ -91,7 +125,7 @@ export const make = Effect.fnUntraced(function* (input: {
 
   /** Server text is shown to people, so a secret echoed back is taken out. */
   const scrub = (text: string) =>
-    [...secrets]
+    [...secrets, ...(bearer === undefined ? [] : [bearer])]
       .toSorted((left, right) => right.length - left.length)
       .reduce((clean, secret) => clean.replaceAll(secret, "<secret>"), text);
 
@@ -269,6 +303,13 @@ export const make = Effect.fnUntraced(function* (input: {
           "The MCP server's address must be https, or http on this machine, and carry no credentials.",
         );
       }
+    }
+    if (signIn !== undefined && (yield* signIn.token()) === undefined) {
+      return yield* fail(
+        request.operation,
+        "unauthenticated",
+        "Not signed in. Sign in to the tracker in Settings → Source control & issues.",
+      );
     }
     let connection = yield* borrow;
     if (!(yield* connection.alive)) {

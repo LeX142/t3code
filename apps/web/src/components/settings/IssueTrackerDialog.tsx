@@ -3,12 +3,7 @@ import {
   newIssueTrackerIdentity,
 } from "@t3tools/client-runtime/state/issue-trackers";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import {
-  McpServerName,
-  type EnvironmentId,
-  type McpServerConfig,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import { McpServerName, type EnvironmentId, type ServerSettings } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import { PlusIcon } from "lucide-react";
 import { useId, useState } from "react";
@@ -32,7 +27,7 @@ import { Label } from "../ui/label";
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
-import { Field, VariableRow } from "./McpServerDialog";
+import { Field, OAuthClientFields, VariableRow } from "./McpServerDialog";
 import {
   configOf,
   draftOf,
@@ -55,7 +50,8 @@ export function IssueTrackerDialog({
   readonly servers: ServerSettings["mcpServers"];
   /** The server of the tracker being changed; without one, a tracker is added. */
   readonly server?: string;
-  readonly onSaved: () => void;
+  /** `signIn` names the server when the saved tracker still needs its OAuth sign-in. */
+  readonly onSaved: (signIn: string | null) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -66,11 +62,8 @@ export function IssueTrackerDialog({
   );
 }
 
-function initialDraft(server: string | undefined, saved: McpServerConfig | undefined) {
-  const draft = draftOf(server ?? "", saved?.transport);
-  // A tracker cannot sign in with OAuth, so a client saved by hand is dropped on save.
-  return { ...draft, oauth: { ...draft.oauth, manual: false } };
-}
+const isAuthorization = (variable: { readonly name: string }) =>
+  variable.name.trim().toLowerCase() === "authorization";
 
 function IssueTrackerForm({
   environmentId,
@@ -82,7 +75,7 @@ function IssueTrackerForm({
   readonly environmentId: EnvironmentId;
   readonly servers: ServerSettings["mcpServers"];
   readonly server?: string;
-  readonly onSaved: () => void;
+  readonly onSaved: (signIn: string | null) => void;
   readonly onClose: () => void;
 }) {
   const gt = useGT();
@@ -90,11 +83,15 @@ function IssueTrackerForm({
   const formId = useId();
   const agentsId = useId();
   const save = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
+  const signOut = useAtomCommand(serverEnvironment.mcpGatewaySignOut, { reportFailure: false });
   const probe = useAtomCommand(issueTrackerEnvironment.probe, { reportFailure: false });
   const saved = server === undefined ? undefined : servers[server];
   const [name, setName] = useState(saved?.issueTracker?.name ?? "");
   const [forAgents, setForAgents] = useState(saved?.enabled ?? false);
-  const [draft, setDraft] = useState<McpServerDraft>(() => initialDraft(server, saved));
+  const [edited, setDraft] = useState<McpServerDraft>(() =>
+    draftOf(server ?? "", saved?.transport),
+  );
+  const [oauth, setOAuth] = useState(saved?.issueTracker?.signIn === "oauth");
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState<"test" | "save" | null>(null);
   const [outcome, setOutcome] = useState<{ readonly ok: boolean; readonly text: string } | null>(
@@ -107,6 +104,12 @@ function IssueTrackerForm({
     server !== undefined && saved?.issueTracker !== undefined
       ? { server, issueTracker: { kind: saved.issueTracker.kind, name: name.trim() } }
       : newIssueTrackerIdentity(name, servers);
+  const http = edited.kind === "http";
+  const signsIn = http && oauth;
+  // The sign-in takes the place of a token header, which comes back when OAuth is turned off.
+  const draft = signsIn
+    ? { ...edited, variables: edited.variables.filter((variable) => !isAuthorization(variable)) }
+    : { ...edited, oauth: { ...edited.oauth, manual: false } };
   const named = { ...draft, name: identity.server };
   const problemOf = () => draftProblem(named, new Set());
   const problem = attempted ? problemOf() : undefined;
@@ -118,11 +121,15 @@ function IssueTrackerForm({
   };
   const updateVariable = (id: number, patch: Partial<McpVariableDraft>) =>
     update({
-      variables: draft.variables.map((variable) =>
+      variables: edited.variables.map((variable) =>
         variable.id === id ? { ...variable, ...patch } : variable,
       ),
     });
-  const config = () => configOf(named, { enabled: forAgents, issueTracker: identity.issueTracker });
+  const config = () =>
+    configOf(named, {
+      enabled: forAgents,
+      issueTracker: { ...identity.issueTracker, ...(signsIn ? { signIn: "oauth" as const } : {}) },
+    });
 
   const test = async () => {
     setAttempted(true);
@@ -160,20 +167,33 @@ function IssueTrackerForm({
     if (removed || nameMissing || problemOf() !== undefined) return;
     setBusy("save");
     setOutcome(null);
-    const result = await save({
-      environmentId,
-      input: { patch: { mcpServers: { [identity.server]: config() } } },
-    });
+    const next = config();
+    const previous = saved?.transport;
+    // A sign-in belongs to the server's address, so one left behind could no longer be ended.
+    const moved =
+      previous?.type === "http" &&
+      (next.transport.type !== "http" || next.transport.url !== previous.url);
+    const hadSignIn = saved?.issueTracker?.signIn === "oauth";
+    const signedOut =
+      moved || (hadSignIn && !signsIn)
+        ? await signOut({ environmentId, input: { server: identity.server } })
+        : undefined;
+    const result =
+      signedOut?._tag === "Failure"
+        ? signedOut
+        : await save({
+            environmentId,
+            input: { patch: { mcpServers: { [identity.server]: next } } },
+          });
     setBusy(null);
     if (result._tag === "Failure") {
       setOutcome({ ok: false, text: formatEnvironmentQueryError(result.cause, m) });
       return;
     }
-    onSaved();
+    onSaved(signsIn && (moved || !hadSignIn) ? identity.server : null);
     onClose();
   };
 
-  const http = draft.kind === "http";
   return (
     <>
       <DialogHeader>
@@ -269,6 +289,46 @@ function IssueTrackerForm({
               </Field>
             </>
           )}
+          {http ? (
+            <div className="grid gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label render={<span />}>
+                  <T>Sign-in</T>
+                </Label>
+                <ToggleGroup
+                  aria-label={gt`Sign-in`}
+                  value={[oauth ? "oauth" : "token"]}
+                  onValueChange={(values) => {
+                    const choice = values[0];
+                    if (choice !== "oauth" && choice !== "token") return;
+                    setOutcome(null);
+                    setOAuth(choice === "oauth");
+                  }}
+                >
+                  <ToggleGroupItem value="token">
+                    <T>Token</T>
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="oauth">
+                    <T>OAuth</T>
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {oauth ? (
+                  <T>After you save, approve the sign-in in your browser. T3 Code keeps it.</T>
+                ) : (
+                  <T>Add the header the server expects, such as Authorization.</T>
+                )}
+              </p>
+            </div>
+          ) : null}
+          {signsIn ? (
+            <OAuthClientFields
+              oauth={draft.oauth}
+              problem={problem}
+              onChange={(next) => update({ oauth: next })}
+            />
+          ) : null}
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label render={<span />} className="grow basis-0">
@@ -278,7 +338,7 @@ function IssueTrackerForm({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => update({ variables: [...draft.variables, newVariableDraft()] })}
+                onClick={() => update({ variables: [...edited.variables, newVariableDraft()] })}
               >
                 <PlusIcon aria-hidden />
                 {http ? <T>Add header</T> : <T>Add variable</T>}
@@ -294,7 +354,7 @@ function IssueTrackerForm({
                 }
                 onChange={(patch) => updateVariable(variable.id, patch)}
                 onRemove={() =>
-                  update({ variables: draft.variables.filter(({ id }) => id !== variable.id) })
+                  update({ variables: edited.variables.filter(({ id }) => id !== variable.id) })
                 }
               />
             ))}
@@ -332,16 +392,18 @@ function IssueTrackerForm({
         </form>
       </DialogPanel>
       <DialogFooter variant="bare">
-        <Button
-          type="button"
-          variant="outline"
-          className="sm:me-auto"
-          disabled={busy !== null || removed}
-          aria-busy={busy === "test"}
-          onClick={() => void test()}
-        >
-          <T>Test connection</T>
-        </Button>
+        {signsIn ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            className="sm:me-auto"
+            disabled={busy !== null || removed}
+            aria-busy={busy === "test"}
+            onClick={() => void test()}
+          >
+            <T>Test connection</T>
+          </Button>
+        )}
         <Button variant="outline" onClick={onClose}>
           <T>Cancel</T>
         </Button>

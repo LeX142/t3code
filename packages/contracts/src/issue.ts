@@ -708,6 +708,8 @@ export const IssueTrackerConnection = Schema.Struct({
   scopes: Schema.Array(IssueTrackerScope),
   /** What was saved for each of `credential.fields`, so a form can show and resend it. */
   fields: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+  /** Whether T3 holds a sign-in to the tracker's MCP server; absent when it uses none. */
+  signIn: Schema.optional(Schema.Literals(["signed-in", "signed-out"])),
 });
 export type IssueTrackerConnection = typeof IssueTrackerConnection.Type;
 

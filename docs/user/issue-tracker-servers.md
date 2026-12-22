@@ -11,7 +11,8 @@ This page describes version 1 of the contract.
 - It speaks MCP revision `2026-07-28`, over stdio or streamable HTTP.
 - `tools/list` includes the tools below.
 - A successful call answers in `structuredContent`. Fields that this page doesn't list are ignored.
-- It signs in with a token from a variable or a header. OAuth isn't supported.
+- It signs in with a token from a variable or a header. An HTTP server can offer
+  [OAuth](#oauth) too.
 - An HTTP server needs `https`, unless it runs on the same machine as T3 Code.
 - A stdio server starts in the home directory of the user T3 Code runs as and gets T3 Code's
   environment plus the variables from Settings. It writes only MCP messages to stdout.
@@ -46,6 +47,19 @@ Settings has a form for both kinds. These are the same servers in the JSON that 
 
 Add the server in **Settings → Source control & issues**. In **Settings → Tools** it would only be a
 server for agents.
+
+### OAuth
+
+T3 Code signs in the way the MCP specification describes for authorization, with PKCE:
+
+- The server names its authorization server in protected resource metadata, and that server publishes
+  its own metadata. Without the first, T3 Code looks on the MCP server's own origin.
+- T3 Code registers itself if there is a registration endpoint. Otherwise the user registers a client
+  and enters its ID under **Client registration → Manual**.
+- The redirect address is `http://127.0.0.1:<port>/callback`, on a different port each time.
+- Issue a refresh token, or the user has to sign in again when the access token expires.
+- Answer HTTP 401 only before a call has done anything. T3 Code then renews the token and sends the
+  call again, writes included.
 
 ## Tools
 

@@ -23,6 +23,7 @@ import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretReso
 import { answer, type Scenario } from "@t3tools/issue-tracker-mcp/testing/fakeServer";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as McpClientOAuth from "../mcp/McpClientOAuth.ts";
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
@@ -96,9 +97,44 @@ const fakeServer = Effect.acquireRelease(
   ({ directory }) => Effect.sync(() => NodeFS.rmSync(directory, { recursive: true, force: true })),
 );
 
+/** An HTTP server on a free port, and its address. `handle` gets each request with its body. */
+const httpServer = (
+  handle: (
+    request: NodeHttp.IncomingMessage,
+    body: string,
+    send: (status: number, value?: object) => void,
+  ) => void,
+) =>
+  Effect.acquireRelease(
+    Effect.callback<NodeHttp.Server>((resume) => {
+      const created = NodeHttp.createServer((request, response) => {
+        let body = "";
+        request.on("data", (chunk) => (body += chunk));
+        request.on("end", () =>
+          handle(request, body, (status, value) => {
+            response.writeHead(status, { "content-type": "application/json" });
+            response.end(value === undefined ? "" : JSON.stringify(value));
+          }),
+        );
+      });
+      created.listen(0, "127.0.0.1", () => resume(Effect.succeed(created)));
+    }),
+    (created) =>
+      Effect.sync(() => {
+        created.closeAllConnections();
+        created.close();
+      }),
+  ).pipe(
+    Effect.map((created) => {
+      const address = created.address();
+      return `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}`;
+    }),
+  );
+
 const layerTrackers = () =>
   IssueTrackerConnections.layer.pipe(
     Layer.provideMerge(IssueTrackerRegistry.layer),
+    Layer.provideMerge(McpClientOAuth.layer),
     Layer.provideMerge(Layer.mergeAll(GitVcsDriver.layer, VcsDriverRegistry.layer)),
     Layer.provideMerge(
       Layer.mergeAll(
@@ -188,36 +224,18 @@ describe("trackers added in Settings", () => {
   it.effect("lists issues over http, and a server that is down leaves the others alone", () =>
     Effect.gen(function* () {
       const seen: Array<string | undefined> = [];
-      const server = yield* Effect.acquireRelease(
-        Effect.callback<NodeHttp.Server>((resume) => {
-          const created = NodeHttp.createServer((request, response) => {
-            seen.push(request.headers.authorization);
-            let body = "";
-            request.on("data", (chunk) => (body += chunk));
-            request.on("end", () => {
-              const result = answer(JSON.parse(body));
-              response.writeHead(result === null ? 202 : 200, {
-                "content-type": "application/json",
-              });
-              response.end(result === null ? "" : JSON.stringify(result));
-            });
-          });
-          created.listen(0, "127.0.0.1", () => resume(Effect.succeed(created)));
-        }),
-        (created) =>
-          Effect.sync(() => {
-            created.closeAllConnections();
-            created.close();
-          }),
-      );
-      const address = server.address();
-      const port = typeof address === "object" && address !== null ? address.port : 0;
+      const base = yield* httpServer((request, body, send) => {
+        seen.push(request.headers.authorization);
+        const result = answer(JSON.parse(body));
+        if (result === null) send(202);
+        else send(200, result);
+      });
       yield* save({
         sample: {
           enabled: true,
           transport: {
             type: "http",
-            url: `http://127.0.0.1:${port}/mcp`,
+            url: `${base}/mcp`,
             headers: [{ name: "Authorization", value: `Bearer ${TOKEN}`, sensitive: true }],
           },
           ...mark(),
@@ -248,6 +266,89 @@ describe("trackers added in Settings", () => {
         .listIssues(listInput)
         .pipe(Effect.flip);
       expect(JSON.stringify([trackers, failure, failure.message])).not.toContain(TOKEN);
+    }).pipe(Effect.scoped, Effect.provide(layerTrackers())),
+  );
+
+  it.effect("signs in with OAuth, renews a refused token, and asks again once it is revoked", () =>
+    Effect.gen(function* () {
+      const accepted = new Set(["token-one"]);
+      const seen: Array<string> = [];
+      let revoked = false;
+      const base: string = yield* httpServer((request, body, send) => {
+        switch ((request.url ?? "").split("?")[0]) {
+          case "/mcp": {
+            // Discovery asks without a token where to sign in.
+            if (request.headers.authorization !== undefined) {
+              seen.push(request.headers.authorization);
+            }
+            if (!accepted.has(request.headers.authorization?.replace("Bearer ", "") ?? "")) {
+              return send(401, {});
+            }
+            const result = answer(JSON.parse(body));
+            return result === null ? send(202) : send(200, result);
+          }
+          case "/.well-known/oauth-authorization-server":
+            return send(200, {
+              issuer: base,
+              authorization_endpoint: `${base}/authorize`,
+              token_endpoint: `${base}/token`,
+              registration_endpoint: `${base}/register`,
+            });
+          case "/register":
+            return send(201, { client_id: "registered" });
+          case "/token":
+            if (revoked) return send(400, { error: "invalid_grant" });
+            return body.includes("grant_type=refresh_token")
+              ? send(200, { access_token: "token-two", expires_in: 3600 })
+              : send(200, { access_token: "token-one", expires_in: 3600, refresh_token: "renew" });
+          default:
+            return send(404, {});
+        }
+      });
+      const transport = {
+        type: "http" as const,
+        url: `${base}/mcp`,
+        // Left from signing in with a token, and not what is sent any more.
+        headers: [{ name: "Authorization", value: `Bearer ${TOKEN}`, sensitive: true }],
+      };
+      const config: McpServerConfig = {
+        enabled: false,
+        transport,
+        issueTracker: { kind: SAMPLE, name: "Sample", signIn: "oauth" },
+      };
+      yield* save({ sample: config });
+      expect(yield* added).toMatchObject([{ account: null, signIn: "signed-out" }]);
+      expect(seen).toEqual([]);
+
+      const oauth = yield* McpClientOAuth.McpClientOAuth;
+      const server = { name: McpServerName.make("sample"), transport };
+      const { authorizationUrl } = yield* oauth.start(server);
+      const asked = new URL(authorizationUrl).searchParams;
+      yield* oauth.complete(
+        server,
+        `${asked.get("redirect_uri")}?code=code&state=${asked.get("state")}`,
+      );
+      expect(yield* added).toMatchObject([
+        { account: expect.any(String), detail: null, signIn: "signed-in" },
+      ]);
+      expect(new Set(seen)).toEqual(new Set(["Bearer token-one"]));
+
+      accepted.clear();
+      accepted.add("token-two");
+      expect((yield* (yield* api()).listIssues(listInput)).items.length).toBeGreaterThan(0);
+      expect(seen.at(-1)).toBe("Bearer token-two");
+
+      accepted.clear();
+      revoked = true;
+      const failure = yield* (yield* api()).listIssues(listInput).pipe(Effect.flip);
+      expect(failure.reason).toBe("unauthenticated");
+      const [after] = yield* added;
+      expect(after).toMatchObject({ account: null, signIn: "signed-out" });
+      expect(JSON.stringify([failure, failure.message, after])).not.toMatch(/token-|renew/);
+
+      const connections = yield* IssueTrackerConnections.IssueTrackerConnections;
+      const draft = yield* connections.probeDraft({ config }).pipe(Effect.flip);
+      expect(draft.detail).toContain("then sign in");
     }).pipe(Effect.scoped, Effect.provide(layerTrackers())),
   );
 
@@ -284,7 +385,7 @@ describe("trackers added in Settings", () => {
       expect(trackers).toMatchObject([
         { displayName: "First", detail: null },
         { displayName: "Second", detail: "Another server already uses this tracker." },
-        { displayName: "Sign in", detail: expect.stringContaining("OAuth is not supported") },
+        { displayName: "Sign in", detail: expect.stringContaining("has an OAuth client") },
       ]);
     }).pipe(Effect.scoped, Effect.provide(layerTrackers())),
   );
@@ -322,6 +423,10 @@ describe("trackers added in Settings", () => {
         "must be https",
       );
       expect(yield* refused(http({ oauth: { clientId: "client" } }))).toContain("OAuth");
+      const signIn = { issueTracker: { ...mark().issueTracker, signIn: "oauth" as const } };
+      expect(yield* refused({ sample: { ...config, ...signIn } })).toContain(
+        "Only a server with a URL can sign in",
+      );
 
       const settings = yield* ServerSettings.ServerSettingsService;
       expect(Object.keys((yield* settings.getSettings).mcpServers)).toEqual(["sample"]);

@@ -58,7 +58,7 @@ export const setupOf = Effect.fn("mcpTrackerSetup.setupOf")(function* (
   const mark = config.issueTracker;
   if (mark === undefined) return null;
   const base = { kind: IssueTrackerKind.make(mark.kind), name: mark.name, server };
-  const problem = transportProblem(config.transport);
+  const problem = transportProblem(config.transport, mark.signIn);
   if (problem !== undefined) return { ...base, problem };
   const { transport, missing } = yield* expanded(server, config.transport);
   if (missing.length > 0) {
@@ -67,7 +67,7 @@ export const setupOf = Effect.fn("mcpTrackerSetup.setupOf")(function* (
       problem: `Set ${missing.join(", ")} in the environment of the T3 server, or write the value in the server's settings.`,
     };
   }
-  const afterExpansion = transportProblem(transport);
+  const afterExpansion = transportProblem(transport, mark.signIn);
   return afterExpansion === undefined
     ? { ...base, transport }
     : { ...base, problem: afterExpansion };

@@ -4,6 +4,7 @@
  */
 import {
   mcpIssueTrackersOf,
+  type McpIssueTracker,
   type McpServerConfig,
   type McpServerTransport,
 } from "@t3tools/contracts";
@@ -13,10 +14,17 @@ import { parseCredentialDestination } from "../mcp/mcpUpstreamDestination.ts";
 type Servers = Readonly<Record<string, McpServerConfig>>;
 
 /** A reason a server written like this cannot be an issue tracker. */
-export function transportProblem(transport: McpServerTransport): string | undefined {
-  if (transport.type === "stdio") return undefined;
-  if (transport.oauth !== undefined) {
-    return "Signing in with OAuth is not supported for issue trackers. Use a header with a token instead.";
+export function transportProblem(
+  transport: McpServerTransport,
+  signIn: McpIssueTracker["signIn"],
+): string | undefined {
+  if (transport.type === "stdio") {
+    return signIn === undefined
+      ? undefined
+      : "Only a server with a URL can sign in with OAuth. Give the command its token in a variable.";
+  }
+  if (transport.oauth !== undefined && signIn === undefined) {
+    return "The server has an OAuth client, but the issue tracker does not sign in with OAuth.";
   }
   return parseCredentialDestination(transport.url) === undefined
     ? "The MCP server's address must be https, or http on this machine, and carry no credentials."
@@ -32,7 +40,7 @@ export function issueTrackerMarkProblem(current: Servers, next: Servers): string
       return `${server} and ${other} are both the issue tracker ${tracker.kind}. A tracker's kind is its own.`;
     }
     seen.set(tracker.kind, server);
-    const problem = transportProblem(next[server]!.transport);
+    const problem = transportProblem(next[server]!.transport, tracker.signIn);
     if (problem !== undefined) return `${server}: ${problem}`;
     const before = current[server]?.issueTracker;
     if (before !== undefined && before.kind !== tracker.kind) {

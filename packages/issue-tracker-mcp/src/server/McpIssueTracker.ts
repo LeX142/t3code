@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Cache from "effect/Cache";
 import * as Duration from "effect/Duration";
 import * as Exit from "effect/Exit";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type {
   IssueActor,
@@ -152,6 +153,8 @@ export interface McpTrackerSetup {
   readonly server: McpServerName;
   readonly transport?: McpServerTransport;
   readonly problem?: string;
+  /** Set when T3 signs in to the server with OAuth instead of sending the saved headers' token. */
+  readonly signIn?: Connections.SignIn;
 }
 
 /** What the server said about itself, bounded and cleaned. */
@@ -209,7 +212,7 @@ export const make = Effect.fnUntraced(function* (setup: McpTrackerSetup) {
   const connections =
     setup.transport === undefined
       ? undefined
-      : yield* Connections.make({ kind, transport: setup.transport });
+      : yield* Connections.make({ kind, transport: setup.transport, signIn: setup.signIn });
 
   const fail = (operation: string, reason: "unauthenticated" | "failed", detail: string) =>
     Effect.fail(trackerError(kind, operation, { reason, detail }));
@@ -241,7 +244,14 @@ export const make = Effect.fnUntraced(function* (setup: McpTrackerSetup) {
 
   const probes = yield* Cache.makeWith((_key: string) => probeNow, {
     capacity: 1,
-    timeToLive: (exit) => (Exit.isSuccess(exit) ? PROBE_TTL : PROBE_FAILURE_TTL),
+    timeToLive: (exit) => {
+      if (Exit.isSuccess(exit)) return PROBE_TTL;
+      // The next request may follow a sign-in, and without one nothing is sent.
+      const waitsForSignIn =
+        setup.signIn !== undefined &&
+        Option.exists(Exit.findErrorOption(exit), (error) => error.reason === "unauthenticated");
+      return waitsForSignIn ? Duration.zero : PROBE_FAILURE_TTL;
+    },
   });
 
   const build = (

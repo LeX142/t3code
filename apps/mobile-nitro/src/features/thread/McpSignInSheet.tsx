@@ -81,7 +81,11 @@ export function useMcpSignIn(environmentId: EnvironmentId, item: OrchestrationV2
   return { signedIn, turnedOff, open: () => openMcpSignInSheet({ environmentId, target }) };
 }
 
-type SheetTarget = { readonly environmentId: EnvironmentId; readonly target: McpSignInTarget };
+type SheetTarget = {
+  readonly environmentId: EnvironmentId;
+  readonly target: McpSignInTarget;
+  readonly onSignedIn?: () => void;
+};
 
 // One native sheet, reused; `session` keeps a result that lands after a close from acting.
 const sheetTargetAtom = Atom.make<(SheetTarget & { readonly session: number }) | null>(null).pipe(
@@ -125,6 +129,7 @@ function SheetContent() {
       environmentId={target.environmentId}
       target={target.target}
       session={target.session}
+      onSignedIn={target.onSignedIn}
     />
   );
 }
@@ -139,6 +144,7 @@ function McpSignIn(props: {
   readonly environmentId: EnvironmentId;
   readonly target: McpSignInTarget;
   readonly session: number;
+  readonly onSignedIn: (() => void) | undefined;
 }) {
   const theme = useTheme();
   const m = useMessages();
@@ -176,6 +182,7 @@ function McpSignIn(props: {
   // The command marks the server signed in for the thread, which every notice about it shows.
   const signedIn = () => {
     impactHaptic();
+    props.onSignedIn?.();
     close();
   };
   const openSignInPage = async () => {

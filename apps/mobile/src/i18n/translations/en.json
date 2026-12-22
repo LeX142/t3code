@@ -7819,6 +7819,7 @@
   "12ebc88b678d7a97": "Issues cannot be browsed for this host yet.",
   "bee6095ec0820dd2": "Not connected. Add your personal API key to list its issues.",
   "6c9e9697e0097edd": "Not connected. Add your API token to list its issues.",
+  "6fd130ab726c929d": "Not signed in. Sign in to list its issues.",
   "4a403a2b51e4454c": "The MCP server did not answer.",
   "15054a99a0bf2e22": "The saved credential was rejected.",
   "e4fe1eb4a4ecbbd6": [

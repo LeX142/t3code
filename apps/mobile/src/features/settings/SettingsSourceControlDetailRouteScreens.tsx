@@ -220,6 +220,8 @@ export function SettingsIssueTrackerRouteScreen({
                 environmentId={environmentId}
                 name={tracker.displayName}
                 server={tracker.mcpServer}
+                signIn={tracker.signIn}
+                onSignInChanged={query.refresh}
                 disabled={disabled}
                 onRemoved={() => {
                   query.refresh();

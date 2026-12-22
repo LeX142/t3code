@@ -112,9 +112,10 @@ T3 Code can use any issue tracker that has an MCP server with T3 Code's issue to
 
 1. Open **Settings → Source control & issues** on web or desktop and click **Add tracker**.
 2. Give the tracker a name and say how to reach its server: a command that T3 Code runs on the environment, or a URL.
-3. Add the variables or headers the server needs. Mark a token **Secret** to keep it in T3 Code's secret store, or write `${NAME}` to read it from the environment's variables.
-4. Click **Test connection**, then **Add tracker**.
-5. Expand the tracker and link its projects to your T3 Code projects.
+3. Say how to sign in:
+   - **With a token**: add the variables or headers the server needs. Mark a token **Secret** to keep it in T3 Code's secret store, or write `${NAME}` to read it from the environment's variables. Click **Test connection**, then **Add tracker**.
+   - **With OAuth**, for a server with a URL: choose **OAuth** and click **Add tracker**. Approve access in your browser, then paste the address of the page it opens into T3 Code, even if that page doesn't load.
+4. Expand the tracker and link its projects to your T3 Code projects.
 
 Its issues then appear in **Issues**, link to threads, and are available to agents, like those of Linear or Jira.
 
@@ -122,8 +123,8 @@ Its issues then appear in **Issues**, link to threads, and are available to agen
 - The tracker belongs to one environment. A project's own MCP settings can't add one.
 - Agents can't add, change or remove a tracker. They can see it among the MCP servers.
 - Removing a tracker unlinks its projects. Issues already linked to threads stay listed but can't be opened.
-- Servers that sign in with OAuth can't be issue trackers yet. Use a token.
-- On mobile you can link projects, open issues and disconnect a tracker. Add and edit trackers on web or desktop.
+- T3 Code renews an OAuth sign-in by itself. If the tracker ends it, click **Sign in** next to the tracker again.
+- On mobile you can sign in, link projects, open issues and disconnect a tracker. Add and edit trackers on web or desktop.
 
 ## Troubleshooting
 

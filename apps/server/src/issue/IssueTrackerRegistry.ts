@@ -23,6 +23,7 @@ import {
 } from "@t3tools/source-control-core/server/IssueTracker";
 import type { McpTracker } from "@t3tools/issue-tracker-mcp/server/driver";
 
+import * as McpClientOAuth from "../mcp/McpClientOAuth.ts";
 import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import * as ServerSettingsService from "../serverSettings.ts";
 import * as IssueTrackerHostLive from "./IssueTrackerHostLive.ts";
@@ -35,6 +36,8 @@ export interface CustomIssueTracker {
   readonly server: McpServerName;
   /** Never fails: a server that cannot be reached gives a tracker whose calls fail with why. */
   readonly api: Effect.Effect<StandaloneIssueTrackerApi>;
+  /** Whether T3 is signed in to the server; absent for one that needs no OAuth sign-in. */
+  readonly signedIn?: Effect.Effect<boolean>;
 }
 
 export class IssueTrackerRegistry extends Context.Service<
@@ -96,6 +99,7 @@ interface CustomEntry extends CustomIssueTracker {
 const make = Effect.gen(function* () {
   const drivers = yield* BuiltInDrivers.SourceControlDrivers;
   const settings = yield* ServerSettingsService.ServerSettingsService;
+  const oauth = yield* McpClientOAuth.McpClientOAuth;
   const digest = yield* Digest.Digest;
   const services = yield* Effect.context<
     ChildProcessSpawner.ChildProcessSpawner | HttpClient.HttpClient
@@ -145,6 +149,10 @@ const make = Effect.gen(function* () {
       () => import("@t3tools/issue-tracker-mcp/server/driver"),
     );
     const entryScope = yield* Scope.fork(scope, "sequential");
+    const signInTo =
+      config.issueTracker?.signIn === "oauth" && setup.transport !== undefined
+        ? { name: server, transport: setup.transport }
+        : undefined;
     const tracker: McpTracker = yield* makeTracker(
       duplicate
         ? {
@@ -153,13 +161,16 @@ const make = Effect.gen(function* () {
             server,
             problem: "Another server already uses this tracker.",
           }
-        : setup,
+        : signInTo === undefined
+          ? setup
+          : { ...setup, signIn: { token: (refused) => oauth.accessToken(signInTo, refused) } },
     ).pipe(Scope.provide(entryScope), Effect.provideContext(services));
     return {
       kind: setup.kind,
       name: setup.name,
       server,
       api: tracker.api,
+      ...(signInTo === undefined ? {} : { signedIn: oauth.holdsToken(signInTo) }),
       fingerprint,
       scope: entryScope,
     } satisfies CustomEntry;

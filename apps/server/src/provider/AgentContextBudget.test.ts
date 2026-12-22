@@ -31,6 +31,7 @@ import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as IssueService from "../issue/IssueService.ts";
 import * as IssueTrackerConnections from "../issue/IssueTrackerConnections.ts";
 import * as IssueTrackerRegistry from "../issue/IssueTrackerRegistry.ts";
+import * as McpClientOAuth from "../mcp/McpClientOAuth.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as McpSessionRegistryTestkit from "../mcp/McpSessionRegistry.testkit.ts";
@@ -222,6 +223,7 @@ const layerIdentityAndStores = Layer.mergeAll(
   PullRequestReadCache.layer,
   PullRequestReviewGuides.layer,
   IssueTrackerBindings.layer,
+  McpClientOAuth.layer,
   ProjectFaviconResolver.layer,
   RepositoryIdentityResolver.layer,
 ).pipe(Layer.provideMerge(layerSecrets));

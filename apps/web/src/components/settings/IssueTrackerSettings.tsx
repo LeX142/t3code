@@ -13,7 +13,7 @@ import {
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ExternalLinkIcon, PlusIcon, TicketIcon, XIcon } from "lucide-react";
-import { useState, type ElementType } from "react";
+import { useEffect, useRef, useState, type ElementType } from "react";
 import {
   AuthSettingsWriteScope,
   type EnvironmentId,
@@ -22,7 +22,7 @@ import {
   type ProjectId,
 } from "@t3tools/contracts";
 
-import { useEnvironmentQuery } from "../../state/query";
+import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
 import { issueTrackerEnvironment } from "../../state/issueTrackers";
 import { useProjects, useServerConfigs } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";
@@ -38,6 +38,8 @@ import { Collapsible, CollapsibleContent } from "../ui/collapsible";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Skeleton } from "../ui/skeleton";
+import { toastManager } from "../ui/toast";
+import { useMcpSignInDialog } from "../chat/McpSignInDialog";
 import { IssueTrackerDialog } from "./IssueTrackerDialog";
 import { SecretInput } from "./SecretInput";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
@@ -70,6 +72,11 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
     useServerConfigs().get(environmentId)?.environment.capabilities.customIssueTrackers === true;
   const access = useAddedTrackerAccess(environmentId);
   const [adding, setAdding] = useState(false);
+  const [signInNext, setSignInNext] = useState<string | null>(null);
+  const changed = (signIn: string | null) => {
+    setSignInNext(signIn);
+    query.refresh();
+  };
   const trackers = query.data?.trackers ?? [];
   const accounts = query.data?.accounts ?? [];
   if (query.data === null && query.isPending) {
@@ -114,7 +121,7 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
               onOpenChange={setAdding}
               environmentId={environmentId}
               servers={access.servers}
-              onSaved={query.refresh}
+              onSaved={changed}
             />
           </>
         ) : null
@@ -137,7 +144,8 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
             refreshing={query.isPending}
             refreshFailed={query.error !== null}
             canAddAccount={canAddAccount && account.accountId === undefined}
-            onChanged={query.refresh}
+            signInNext={tracker.mcpServer !== undefined && tracker.mcpServer === signInNext}
+            onChanged={changed}
           />
         ));
       })}
@@ -152,6 +160,7 @@ function TrackerRow({
   refreshing,
   refreshFailed,
   canAddAccount,
+  signInNext,
   onChanged,
 }: {
   readonly environmentId: EnvironmentId;
@@ -160,8 +169,10 @@ function TrackerRow({
   readonly refreshing: boolean;
   readonly refreshFailed: boolean;
   readonly canAddAccount: boolean;
-  /** After an added tracker's server was changed or removed. */
-  readonly onChanged: () => void;
+  /** It was just saved: start its sign-in once it asks for one. */
+  readonly signInNext: boolean;
+  /** After an added tracker's server was changed; names the server when a sign-in comes next. */
+  readonly onChanged: (signIn: string | null) => void;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -241,7 +252,7 @@ function TrackerRow({
             {tracker.workspace ? (
               <span className="truncate text-xs text-muted-foreground">{tracker.workspace}</span>
             ) : null}
-            {tracker.connected && tracker.account === null ? (
+            {tracker.connected && tracker.account === null && tracker.signIn !== "signed-out" ? (
               <Badge variant="destructive" size="sm">
                 {isAddedIssueTracker(tracker) ? <T>Not working</T> : <T>Credential rejected</T>}
               </Badge>
@@ -249,6 +260,15 @@ function TrackerRow({
           </div>
           <p className="text-xs leading-normal text-muted-foreground/80">{summary}</p>
         </div>
+        {tracker.mcpServer !== undefined && tracker.signIn === "signed-out" ? (
+          <TrackerSignIn
+            environmentId={environmentId}
+            name={tracker.displayName}
+            server={tracker.mcpServer}
+            startNow={signInNext}
+            onSettled={() => onChanged(null)}
+          />
+        ) : null}
         <Button
           size="icon-xs"
           variant="ghost-muted"
@@ -374,6 +394,68 @@ function useAddedTrackerAccess(environmentId: EnvironmentId) {
   };
 }
 
+/** Signs T3 Code in to an added tracker's server. */
+function TrackerSignIn({
+  environmentId,
+  name,
+  server,
+  startNow,
+  onSettled,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+  readonly server: string;
+  readonly startNow: boolean;
+  readonly onSettled: () => void;
+}) {
+  const gt = useGT();
+  const messages = useMessages();
+  const canSignIn = useAtomValue(
+    serverEnvironment.mcpGatewaySignInStart.permissionAtom(environmentId),
+  );
+  const start = useAtomCommand(serverEnvironment.mcpGatewaySignInStart, { reportFailure: false });
+  const complete = useAtomCommand(serverEnvironment.mcpGatewaySignInComplete, {
+    reportFailure: false,
+  });
+  const { begin, dialog } = useMcpSignInDialog({
+    server: name,
+    start: async () => {
+      const result = await start({ environmentId, input: { server } });
+      return result._tag === "Failure"
+        ? { ok: false, message: formatEnvironmentQueryError(result.cause, messages) }
+        : { ok: true, value: result.value.authorizationUrl };
+    },
+    complete: async (callbackUrl) => {
+      const result = await complete({ environmentId, input: { server, callbackUrl } });
+      if (result._tag === "Failure") {
+        return { ok: false, message: formatEnvironmentQueryError(result.cause, messages) };
+      }
+      onSettled();
+      return { ok: true, value: result.value };
+    },
+  });
+  const started = useRef(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the sign-in a save asked for starts once the environment lists the tracker as signed out
+  useEffect(() => {
+    if (!startNow || started.current || !canSignIn) return;
+    started.current = true;
+    void begin();
+  }, [startNow, canSignIn, begin]);
+  return (
+    <>
+      <Button
+        size="sm"
+        disabled={!canSignIn}
+        aria-label={gt`Sign in to ${{ server: name }}`}
+        onClick={() => void begin()}
+      >
+        <T>Sign in</T>
+      </Button>
+      {dialog}
+    </>
+  );
+}
+
 /** The MCP server behind a tracker the user added, in place of a credential. */
 function AddedTrackerRow({
   environmentId,
@@ -384,10 +466,27 @@ function AddedTrackerRow({
   readonly environmentId: EnvironmentId;
   readonly tracker: IssueTrackerConnection;
   readonly server: string;
-  readonly onChanged: () => void;
+  readonly onChanged: (signIn: string | null) => void;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const [editing, setEditing] = useState(false);
+  const signOut = useAtomCommand(serverEnvironment.mcpGatewaySignOut, { reportFailure: false });
+  const [signingOut, setSigningOut] = useState(false);
+  const leave = async () => {
+    setSigningOut(true);
+    const result = await signOut({ environmentId, input: { server } });
+    setSigningOut(false);
+    if (result._tag === "Failure") {
+      toastManager.add({
+        type: "error",
+        title: gt`Couldn't sign out of ${{ server: tracker.displayName }}`,
+        description: formatEnvironmentQueryError(result.cause, messages),
+      });
+      return;
+    }
+    onChanged(null);
+  };
   const { servers, canChange } = useAddedTrackerAccess(environmentId);
   const config = servers[server];
   if (config === undefined) return null;
@@ -399,6 +498,19 @@ function AddedTrackerRow({
       }
       control={
         <div className="flex items-center gap-2">
+          {tracker.signIn === "signed-in" ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!canChange || signingOut}
+              aria-busy={signingOut}
+              aria-label={gt`Sign out of ${{ server: tracker.displayName }}`}
+              onClick={() => void leave()}
+            >
+              {signingOut ? <T>Signing out…</T> : <T>Sign out</T>}
+            </Button>
+          ) : null}
           <Button
             type="button"
             size="sm"
@@ -414,7 +526,7 @@ function AddedTrackerRow({
             name={server}
             source={{ transport: config.transport }}
             disabled={!canChange}
-            onRemoved={onChanged}
+            onRemoved={() => onChanged(null)}
           />
           <IssueTrackerDialog
             open={editing}

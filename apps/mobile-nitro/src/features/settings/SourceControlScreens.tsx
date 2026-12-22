@@ -10,7 +10,11 @@ import {
   issueTrackerScopeOptions,
   issueTrackerSummary,
 } from "@t3tools/client-runtime/state/issue-trackers";
-import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  type AtomCommandResult,
+  runAtomCommand,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import {
   readHostCredentialSettings,
   sourceControlClients,
@@ -27,6 +31,7 @@ import {
   type EnvironmentId,
   type IssueTrackerConnection,
   type IssueTrackerConnectionList,
+  type McpGatewaySignOutInput,
   type ProjectId,
   type SourceControlSignInPrompt,
 } from "@t3tools/contracts";
@@ -51,6 +56,7 @@ import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { chooseOption, confirmAlert, promptSecret, showAlert } from "../../ui/uikit.ts";
+import { openMcpSignInSheet } from "../thread/McpSignInSheet.tsx";
 import { Note, SettingsPage, Switch, TextBlock } from "./controls.tsx";
 import { type SettingsTarget, settingsTargetsAtom } from "./EnvironmentPicker.tsx";
 import { sourceControlMarks } from "./sourceControlIcons/index.ts";
@@ -879,6 +885,8 @@ export function IssueTrackerScreen() {
           environmentId={environmentId}
           name={tracker.displayName}
           server={tracker.mcpServer}
+          signIn={tracker.signIn}
+          onSignInChanged={query.refresh}
           disabled={disabled}
           onRemoved={() => {
             query.refresh();
@@ -910,17 +918,42 @@ export function IssueTrackerScreen() {
   );
 }
 
-/** Removes a tracker the user added. Its MCP server is set up in the web or desktop app. */
+/** Signs in to a tracker the user added, or removes it. Its server is set up on web or desktop. */
 function AddedIssueTrackerSection(props: {
   readonly environmentId: EnvironmentId;
   readonly name: string;
   readonly server: string;
+  readonly signIn: IssueTrackerConnection["signIn"];
   readonly disabled: boolean;
+  readonly onSignInChanged: () => void;
   readonly onRemoved: () => void;
 }) {
   const m = useMessages();
+  const { environmentId, server } = props;
+  const canSignIn = useAtomValue(
+    serverEnvironment.mcpGatewaySignInStart.permissionAtom(environmentId),
+  );
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const run = async (action: () => Promise<AtomCommandResult<unknown, unknown>>) => {
+    setBusy(true);
+    setFailure(null);
+    const result = await action();
+    setBusy(false);
+    if (!AsyncResult.isFailure(result)) return true;
+    setFailure(saveFailure(result));
+    return false;
+  };
+  const signOut = (input: McpGatewaySignOutInput) =>
+    runAtomCommand(
+      appAtomRegistry,
+      serverEnvironment.mcpGatewaySignOut,
+      { environmentId, input },
+      { reportFailure: false },
+    );
+  const leave = async () => {
+    if (await run(() => signOut({ server }))) props.onSignInChanged();
+  };
   const remove = async () => {
     const confirmed = await confirmAlert({
       title: m(msg`Disconnect ${{ tracker: props.name }}?`),
@@ -933,27 +966,44 @@ function AddedIssueTrackerSection(props: {
       destructive: true,
     });
     if (!confirmed) return;
-    setBusy(true);
-    setFailure(null);
-    const result = await runAtomCommand(
-      appAtomRegistry,
-      serverEnvironment.updateSettings,
-      {
-        environmentId: props.environmentId,
-        input: { patch: { mcpServers: { [props.server]: null } } },
-      },
-      { reportFailure: false },
-    );
-    setBusy(false);
-    if (AsyncResult.isFailure(result)) {
-      setFailure(saveFailure(result));
-      return;
-    }
-    props.onRemoved();
+    const removed = await run(async () => {
+      if (props.signIn !== undefined) {
+        const left = await signOut({ server, removingFrom: null });
+        if (AsyncResult.isFailure(left)) return left;
+      }
+      return runAtomCommand(
+        appAtomRegistry,
+        serverEnvironment.updateSettings,
+        { environmentId, input: { patch: { mcpServers: { [server]: null } } } },
+        { reportFailure: false },
+      );
+    });
+    if (removed) props.onRemoved();
   };
   return (
     <>
       <GroupedSection title={m(msg("MCP server"))} footer={m(ADDED_IN_WEB)}>
+        {props.signIn === "signed-out" ? (
+          <ActionLine
+            icon="globe"
+            title={m(msg("Sign in"))}
+            disabled={!canSignIn || busy}
+            onPress={() =>
+              openMcpSignInSheet({
+                environmentId,
+                target: { gateway: true, server },
+                onSignedIn: props.onSignInChanged,
+              })
+            }
+          />
+        ) : props.signIn === "signed-in" ? (
+          <ActionLine
+            icon="rectangle.portrait.and.arrow.right"
+            title={m(msg("Sign out"))}
+            disabled={!canSignIn || busy}
+            onPress={() => void leave()}
+          />
+        ) : null}
         <ActionLine
           icon="xmark.circle"
           title={m(msg("Disconnect"))}

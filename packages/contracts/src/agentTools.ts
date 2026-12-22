@@ -119,6 +119,8 @@ export const McpIssueTracker = Schema.Struct({
     Schema.isPattern(MCP_ISSUE_TRACKER_KIND_PATTERN),
   ),
   name: TrimmedNonEmptyString.check(Schema.isMaxLength(MCP_ISSUE_TRACKER_NAME_MAX_CHARS)),
+  /** T3 signs in to the server itself; without it the server's own variables hold the credential. */
+  signIn: Schema.optionalKey(Schema.Literal("oauth")),
 });
 export type McpIssueTracker = typeof McpIssueTracker.Type;
 
