@@ -273,6 +273,7 @@ describe("trackers added in Settings", () => {
     Effect.gen(function* () {
       const accepted = new Set(["token-one"]);
       const seen: Array<string> = [];
+      let toolLists = 0;
       let revoked = false;
       const base: string = yield* httpServer((request, body, send) => {
         switch ((request.url ?? "").split("?")[0]) {
@@ -284,6 +285,7 @@ describe("trackers added in Settings", () => {
             if (!accepted.has(request.headers.authorization?.replace("Bearer ", "") ?? "")) {
               return send(401, {});
             }
+            if (body.includes('"tools/list"')) toolLists += 1;
             const result = answer(JSON.parse(body));
             return result === null ? send(202) : send(200, result);
           }
@@ -322,12 +324,15 @@ describe("trackers added in Settings", () => {
 
       const oauth = yield* McpClientOAuth.McpClientOAuth;
       const server = { name: McpServerName.make("sample"), transport };
-      const { authorizationUrl } = yield* oauth.start(server);
-      const asked = new URL(authorizationUrl).searchParams;
-      yield* oauth.complete(
-        server,
-        `${asked.get("redirect_uri")}?code=code&state=${asked.get("state")}`,
-      );
+      const signIn = Effect.gen(function* () {
+        const { authorizationUrl } = yield* oauth.start(server);
+        const asked = new URL(authorizationUrl).searchParams;
+        yield* oauth.complete(
+          server,
+          `${asked.get("redirect_uri")}?code=code&state=${asked.get("state")}`,
+        );
+      });
+      yield* signIn;
       expect(yield* added).toMatchObject([
         { account: expect.any(String), detail: null, signIn: "signed-in" },
       ]);
@@ -349,6 +354,18 @@ describe("trackers added in Settings", () => {
       const connections = yield* IssueTrackerConnections.IssueTrackerConnections;
       const draft = yield* connections.probeDraft({ config }).pipe(Effect.flip);
       expect(draft.detail).toContain("then sign in");
+
+      revoked = false;
+      accepted.add("token-one");
+      yield* signIn;
+      yield* added;
+      // Signing out ends the connection: someone else may sign in next.
+      const listed = toolLists;
+      yield* oauth.signOut(server);
+      expect(yield* added).toMatchObject([{ account: null, signIn: "signed-out" }]);
+      yield* signIn;
+      expect(yield* added).toMatchObject([{ detail: null, signIn: "signed-in" }]);
+      expect(toolLists).toBe(listed + 1);
     }).pipe(Effect.scoped, Effect.provide(layerTrackers())),
   );
 

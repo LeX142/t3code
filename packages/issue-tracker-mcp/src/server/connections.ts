@@ -305,6 +305,8 @@ export const make = Effect.fnUntraced(function* (input: {
       }
     }
     if (signIn !== undefined && (yield* signIn.token()) === undefined) {
+      // The next sign-in may be someone else's, who is offered other tools.
+      yield* RcMap.invalidate(pool, ENTRY);
       return yield* fail(
         request.operation,
         "unauthenticated",
