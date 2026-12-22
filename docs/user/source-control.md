@@ -99,12 +99,31 @@ The Pull requests page displays stack layer positions and navigation:
 
 ## Issues
 
-Open **Issues** from the sidebar utility row or **Open issues** in the command palette to browse, filter, search, save views, comment, edit, and transition issues across GitHub, GitLab, Azure DevOps, Forgejo, Linear, and Jira Cloud.
+Open **Issues** from the sidebar utility row or **Open issues** in the command palette to browse, filter, search, save views, comment, edit, and transition issues across GitHub, GitLab, Azure DevOps, Forgejo, Linear, Jira Cloud, and [any tracker you add](#add-your-own-issue-tracker).
 
 - **Linear**: Connect an API key in **Settings → Source control & issues** and bind one or more teams per project (supports multiple Linear accounts). Agents file new issues in the first bound team unless another is named. An issue linked by its full URL needs no binding: any thread, No project threads included, can open and change an issue from a connected workspace, as far as your Linear account allows.
 - **Jira Cloud**: Connect your site (`yourteam.atlassian.net`), account email, and an [API token](https://id.atlassian.com/manage-profile/security/api-tokens) in **Settings → Source control & issues**, then bind Jira projects (supports multiple Jira sites and accounts). Issues move along their workflow's transitions; reactions and linked pull requests are not available, and new issues are filed as a Task. On a Jira Service Management issue, a comment is an **Internal note** the customer never sees unless you switch it to **Reply to customer** before sending.
 - **Link to threads**: Click **Link to this thread** on an issue beside a thread (or let agents call `link_issue`) to track it in **Linked items**.
 - Remote issue writes require the `source-control:write` scope.
+
+### Add your own issue tracker
+
+T3 Code can use any issue tracker that has an MCP server with T3 Code's issue tools. An ordinary MCP server for a tracker is not enough. If there is none for yours, [write one](./issue-tracker-servers.md).
+
+1. Open **Settings → Source control & issues** on web or desktop and click **Add tracker**.
+2. Give the tracker a name and say how to reach its server: a command that T3 Code runs on the environment, or a URL.
+3. Add the variables or headers the server needs. Mark a token **Secret** to keep it in T3 Code's secret store, or write `${NAME}` to read it from the environment's variables.
+4. Click **Test connection**, then **Add tracker**.
+5. Expand the tracker and link its projects to your T3 Code projects.
+
+Its issues then appear in **Issues**, link to threads, and are available to agents, like those of Linear or Jira.
+
+- Agents don't get the server's own tools unless you turn on **Give the server to agents too**.
+- The tracker belongs to one environment. A project's own MCP settings can't add one.
+- Agents can't add, change or remove a tracker. They can see it among the MCP servers.
+- Removing a tracker unlinks its projects. Issues already linked to threads stay listed but can't be opened.
+- Servers that sign in with OAuth can't be issue trackers yet. Use a token.
+- On mobile you can link projects, open issues and disconnect a tracker. Add and edit trackers on web or desktop.
 
 ## Troubleshooting
 
