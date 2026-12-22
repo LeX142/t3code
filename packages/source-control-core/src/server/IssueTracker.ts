@@ -83,6 +83,11 @@ export interface TrackerIssuePage {
 }
 
 export interface TrackerIssueDetail extends TrackerIssueSummary {
+  /**
+   * The scope the issue lives in, told by a tracker whose issue URLs do not name it. The service
+   * overwrites it with the scope it serves the issue under.
+   */
+  readonly scope?: string | undefined;
   readonly body: string;
   readonly viewer: string | null;
   readonly viewerPermissions: IssueViewerPermissions;
@@ -148,6 +153,14 @@ export interface IssueTrackerApi {
   readonly getIssueLink?: (
     input: IssueTarget,
   ) => Effect.Effect<TrackerIssueLink, IssueTrackerError>;
+
+  /**
+   * For a tracker whose keys do not name their scope, or that accepts other spellings of a key:
+   * where the issue really is and the key it lists it under. Asked for a key given without either.
+   */
+  readonly locateIssue?: (input: {
+    readonly key: string;
+  }) => Effect.Effect<{ readonly scope: string; readonly key: string }, IssueTrackerError>;
 
   /** One page of older comments past a cursor `getIssue` or a previous page handed over. */
   readonly getComments: (
@@ -230,8 +243,16 @@ export interface IssueTrackerCredential {
  */
 export interface StandaloneIssueTrackerApi extends IssueTrackerApi {
   readonly standalone: StandaloneIssueTrackerDescriptor;
-  /** Retains the workspace identity so canonical URLs can disambiguate repeated scope keys. */
-  readonly parseIssueUrl: (url: URL) => (IssueLink & { readonly workspace: string }) | null;
+  /**
+   * Retains the workspace identity so canonical URLs can disambiguate repeated scope keys. A null
+   * `scope` means the URL does not name one: `getIssue` is then asked with an empty scope and must
+   * answer with the issue's own.
+   */
+  readonly parseIssueUrl: (
+    url: URL,
+  ) =>
+    | (Omit<IssueLink, "scope"> & { readonly scope: string | null; readonly workspace: string })
+    | null;
   /**
    * Who a credential signs in as and which scopes it reaches, asked of the tracker itself. Run on
    * a credential before it is stored, and on the stored one to report connection status.

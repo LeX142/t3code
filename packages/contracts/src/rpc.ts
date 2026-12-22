@@ -240,6 +240,8 @@ import {
   IssueSummary,
   IssueTemplateList,
   IssueTrackerBindProjectInput,
+  IssueTrackerProbeInput,
+  IssueTrackerProbeResult,
   IssueTrackerConnectInput,
   IssueTrackerConnection,
   IssueTrackerConnectionError,
@@ -786,6 +788,7 @@ export const WS_METHODS = {
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
+  issueTrackersProbe: "issueTrackers.probe",
 
   sourceControlLookupRepository: "sourceControl.lookupRepository",
   sourceControlCloneRepository: "sourceControl.cloneRepository",
@@ -1715,6 +1718,13 @@ const WsIssueTrackersConnectRpc = Rpc.make(WS_METHODS.issueTrackersConnect, {
 const WsIssueTrackersBindProjectRpc = Rpc.make(WS_METHODS.issueTrackersBindProject, {
   payload: IssueTrackerBindProjectInput,
   success: Schema.Void,
+  error: IssueTrackerRpcError,
+});
+
+/** Starts a tracker's server from a draft and asks it who it is, so the form can check what it saves. */
+const WsIssueTrackersProbeRpc = Rpc.make(WS_METHODS.issueTrackersProbe, {
+  payload: IssueTrackerProbeInput,
+  success: IssueTrackerProbeResult,
   error: IssueTrackerRpcError,
 });
 
@@ -2792,6 +2802,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssueTrackersListRpc,
   WsIssueTrackersConnectRpc,
   WsIssueTrackersBindProjectRpc,
+  WsIssueTrackersProbeRpc,
   WsGuestShareCreateRpc,
   WsServerProbeRpc,
   WsServerGetConfigRpc,

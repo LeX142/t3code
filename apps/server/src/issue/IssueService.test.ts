@@ -9,6 +9,7 @@ import {
   EventId,
   IssueTrackerAccountId,
   IssueTrackerKind,
+  McpServerName,
   type IssueTrackerProjectBinding,
   type RepositoryIdentity,
   SourceControlProviderKind,
@@ -894,6 +895,143 @@ describe("IssueService with a standalone tracker", () => {
         .projectScope("web" as ProjectId, { key: "ENG-7" })
         .pipe(Effect.result);
       expect(scope).not.toMatchObject({ _tag: "Success", success: { tracker: GITHUB } });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("reads the scope of a link that names none before deciding whose it is", () =>
+    Effect.gen(function* () {
+      const asked: string[] = [];
+      const custom = IssueTrackerKind.make("mcp-sample");
+      const tracker: StandaloneIssueTrackerApi = {
+        ...fakeStandaloneTracker({
+          getIssue: (input) =>
+            Effect.sync(() => {
+              asked.push(input.scope);
+              return {
+                ...issue(input.key),
+                url: `https://portal.example/tasks/${input.key}`,
+                scope: input.key === "1" ? "5" : "8",
+              };
+            }),
+        }),
+        kind: custom,
+        standalone: {
+          tracker: custom,
+          displayName: "Sample Tracker",
+          mcpServer: McpServerName.make("sample"),
+          host: custom,
+          scopeNoun: "project",
+          credential: { label: "MCP server", helpUrl: null },
+        },
+        parseIssueUrl: (url) => ({
+          host: custom,
+          workspace: url.host,
+          scope: null,
+          key: url.pathname.split("/").at(-1)!,
+        }),
+      };
+      const projects = [project({ id: "web" })];
+      const bound = yield* makeService({
+        projects,
+        trackers: [tracker],
+        bindings: { web: { tracker: custom, scope: "5" } },
+      });
+      const url = (key: string) => `https://portal.example/tasks/${key}`;
+
+      expect(yield* bound.resolveUrl(url("1"))).toMatchObject({
+        scope: "5",
+        writable: true,
+        issue: { scope: "5" },
+      });
+      expect(yield* bound.resolveUrl(url("2"))).toMatchObject({
+        scope: "8",
+        writable: false,
+        issue: { scope: "8", writable: false },
+      });
+
+      const unbound = yield* makeService({ projects, trackers: [tracker] });
+      expect(yield* unbound.resolveUrl(url("2"), "web" as ProjectId)).toMatchObject({
+        scope: "8",
+        writable: true,
+        issue: { scope: "8" },
+      });
+      // The empty scope asks the tracker; no made-up one reaches it.
+      expect(asked).toEqual(["", "", ""]);
+    }),
+  );
+
+  it.effect("never gives an added tracker a link that another tracker or a git host reads", () =>
+    Effect.gen(function* () {
+      const greedy = IssueTrackerKind.make("mcp-greedy");
+      const greedyTracker: StandaloneIssueTrackerApi = {
+        ...fakeStandaloneTracker({
+          getIssue: (input) =>
+            Effect.succeed({ ...issue(input.key), url: "https://tracker.example/tasks/1" }),
+        }),
+        kind: greedy,
+        standalone: {
+          tracker: greedy,
+          displayName: "Greedy",
+          host: greedy,
+          scopeNoun: "project",
+          mcpServer: McpServerName.make("greedy"),
+          credential: { label: "MCP server", helpUrl: null },
+        },
+        parseIssueUrl: (url) => ({
+          host: greedy,
+          workspace: url.host,
+          scope: "ANY",
+          key: "1",
+        }),
+      };
+      const service = yield* makeService({
+        projects: [
+          project({ id: "web", repository: "acme/web" }),
+          project({
+            id: "forge",
+            repository: "acme/api",
+            provider: "forgejo",
+            host: "forge.example",
+          }),
+        ],
+        trackers: [
+          fakeTracker(),
+          fakeTracker({ kind: IssueTrackerKind.make("forgejo") }),
+          fakeStandaloneTracker(),
+          greedyTracker,
+        ],
+      });
+      const trackerOf = (url: string) =>
+        service.resolveUrl(url, "web" as ProjectId).pipe(Effect.map(({ tracker }) => tracker));
+
+      expect(yield* trackerOf("https://github.com/acme/web/issues/3")).toBe(GITHUB);
+      expect(yield* trackerOf("https://linear.app/acme/issue/ENG-1/old-title")).toBe(LINEAR);
+      expect(yield* trackerOf("https://forge.example/acme/api/issues/3")).toBe("forgejo");
+      expect(yield* trackerOf("https://tracker.example/tasks/1")).toBe(greedy);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("asks a tracker whose keys name no scope which bound project an issue is in", () =>
+    Effect.gen(function* () {
+      const tracker = fakeStandaloneTracker({
+        locateIssue: ({ key }) =>
+          Effect.succeed({ scope: key === "ACME-9" ? "9" : "8", key: key.replace("ACME-", "") }),
+      });
+      const service = yield* makeService({
+        projects: [project({ id: "web" })],
+        trackers: [tracker],
+        bindings: { web: { tracker: LINEAR, scope: "5", additionalScopes: ["8"] } },
+      });
+      const web = "web" as ProjectId;
+      expect(yield* service.projectScope(web, { key: "ACME-7" })).toMatchObject({
+        scope: "8",
+        key: "7",
+      });
+      expect((yield* service.projectScope(web)).scope).toBe("5");
+      expect(yield* service.projectScope(web, { key: "ACME-9" }).pipe(Effect.flip)).toMatchObject({
+        reason: "not-found",
+        detail: expect.stringContaining("it is in 9"),
+      });
     }).pipe(Effect.scoped),
   );
 

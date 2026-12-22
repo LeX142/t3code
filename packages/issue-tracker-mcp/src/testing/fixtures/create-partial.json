@@ -1,0 +1,27 @@
+{
+  "arguments": {
+    "assignees": ["Sam Example"],
+    "scope": "5",
+    "title": "Fix the form"
+  },
+  "description": "The issue EXISTS but the assignee could not be added: a success (so T3 does not create it again) with partial: true and the failed steps.",
+  "isError": false,
+  "structuredContent": {
+    "applied": ["created task ACME-9001"],
+    "displayKey": "ACME-9001",
+    "failed": [
+      {
+        "code": "forbidden",
+        "message": "attachTaskUsersByRole: forbidden (403): This action is unauthorized.",
+        "outcomeUnknown": false,
+        "reason": "failed",
+        "step": "assignees (Sam Example)"
+      }
+    ],
+    "key": "9001",
+    "partial": true,
+    "url": "https://portal.example/tasks/9001",
+    "warnings": ["the task WAS CREATED but some steps failed (see failed): do not create it again"]
+  },
+  "tool": "issues_create"
+}

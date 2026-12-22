@@ -7,6 +7,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import { FetchHttpClient } from "effect/http";
 import * as SqlClient from "effect/sql/SqlClient";
 import { IssueTrackerKind, type ProjectId } from "@t3tools/contracts";
 import {
@@ -18,6 +19,7 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as IssueTrackerConnections from "./IssueTrackerConnections.ts";
 import * as IssueTrackerRegistry from "./IssueTrackerRegistry.ts";
 
@@ -99,6 +101,8 @@ describe("IssueTrackerConnections", () => {
         Layer.mergeAll(
           SqlitePersistence.layerMemory,
           configLayer,
+          ServerSettings.layerTest(),
+          FetchHttpClient.layer,
           Layer.succeed(
             IssueTrackerRegistry.IssueTrackerRegistry,
             IssueTrackerRegistry.fromTrackers([tracker]),

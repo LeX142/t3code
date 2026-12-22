@@ -1,0 +1,19 @@
+{
+  "arguments": {
+    "key": "404"
+  },
+  "description": "A task that does not exist: reason not-found.",
+  "isError": true,
+  "structuredContent": {
+    "code": "not_found",
+    "field_errors": {},
+    "hint": "check \"404\": an id (`123`), a key (`ACME-4217`) or a link to a task of this tracker is accepted",
+    "http_status": null,
+    "kind": "task",
+    "message": "Could not get the task: not found (task): \"404\".\nHint: check \"404\": an id (`123`), a key (`ACME-4217`) or a link to a task of this tracker is accepted",
+    "operation": null,
+    "query": "404",
+    "reason": "not-found"
+  },
+  "tool": "issues_get"
+}

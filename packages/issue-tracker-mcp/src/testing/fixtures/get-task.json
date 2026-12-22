@@ -1,0 +1,133 @@
+{
+  "arguments": {
+    "key": "4217",
+    "scope": "5"
+  },
+  "description": "An ordinary task in its stage: Markdown body, the people's comments oldest first (the system one is dropped, the import's is internal), events, states.",
+  "isError": false,
+  "structuredContent": {
+    "assignees": [
+      {
+        "avatarUrl": "https://portal.example/storage/avatars/43.png",
+        "login": "Sam Example",
+        "name": "Sam Example"
+      }
+    ],
+    "author": {
+      "avatarUrl": null,
+      "login": "Alex Sample",
+      "name": "Alex Sample"
+    },
+    "body": "Sum up the **February** purchases.\n\n- invoices\n- reports",
+    "bodyEditable": true,
+    "closedAt": null,
+    "commentCount": 3,
+    "comments": [
+      {
+        "author": {
+          "avatarUrl": null,
+          "login": "Sam Example",
+          "name": "Sam Example"
+        },
+        "body": "The estimate is attached.",
+        "createdAt": "2026-03-02T06:00:00Z",
+        "id": "9001",
+        "internal": true,
+        "url": null
+      },
+      {
+        "author": {
+          "avatarUrl": null,
+          "login": "Alex Sample",
+          "name": "Alex Sample"
+        },
+        "body": "Thanks.",
+        "createdAt": "2026-03-02T06:30:00Z",
+        "id": "9004",
+        "url": null
+      },
+      {
+        "author": {
+          "avatarUrl": null,
+          "login": "Alex Sample",
+          "name": "Alex Sample"
+        },
+        "body": "Accepted, starting.",
+        "createdAt": "2026-03-02T09:00:00Z",
+        "id": "9003",
+        "url": null
+      }
+    ],
+    "commentsCursor": null,
+    "createdAt": "2026-02-27T09:00:00Z",
+    "displayKey": "ACME-4217",
+    "events": [
+      {
+        "actor": {
+          "avatarUrl": null,
+          "login": "Alex Sample",
+          "name": "Alex Sample"
+        },
+        "createdAt": "2026-03-02T07:40:00Z",
+        "detail": "Prepare the purchases report",
+        "id": "a1:0",
+        "kind": "renamed"
+      },
+      {
+        "actor": {
+          "avatarUrl": null,
+          "login": "Alex Sample",
+          "name": "Alex Sample"
+        },
+        "createdAt": "2026-03-02T09:10:00Z",
+        "detail": "Sam Example",
+        "id": "a2:0",
+        "kind": "assigned"
+      }
+    ],
+    "key": "4217",
+    "kind": "task",
+    "labels": [],
+    "linkedPullRequests": [],
+    "scope": "5",
+    "stage": {
+      "id": "11",
+      "name": "To do"
+    },
+    "state": {
+      "category": "open",
+      "name": "To do"
+    },
+    "states": [
+      {
+        "category": "open",
+        "name": "To do"
+      },
+      {
+        "category": "open",
+        "name": "In progress"
+      },
+      {
+        "category": "open",
+        "name": "Done"
+      },
+      {
+        "category": "closed",
+        "closeReason": "completed",
+        "name": "Completed"
+      }
+    ],
+    "title": "Prepare the purchases report",
+    "updatedAt": "2026-03-02T08:30:00Z",
+    "url": "https://portal.example/tasks/4217",
+    "viewer": "Alex Sample",
+    "viewerPermissions": {
+      "assignees": true,
+      "comment": true,
+      "edit": true,
+      "labels": false,
+      "setState": true
+    }
+  },
+  "tool": "issues_get"
+}

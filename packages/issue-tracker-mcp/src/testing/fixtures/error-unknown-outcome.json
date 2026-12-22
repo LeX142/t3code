@@ -1,0 +1,18 @@
+{
+  "arguments": {
+    "scope": "5",
+    "title": "Fix the form"
+  },
+  "description": "The portal failed after the request went out: the issue may exist. reason failed, outcome unknown: look before repeating.",
+  "isError": true,
+  "structuredContent": {
+    "code": "upstream_unavailable",
+    "field_errors": {},
+    "http_status": 502,
+    "message": "Could not create the task: the tracker answered 502: \"Bad gateway\".\nHint: the outcome is unknown: the write may have been applied although there was no answer. Check with issues_list (search by title) first; do not repeat the call blindly, it may create a duplicate",
+    "operation": "postCompanyTasksStore",
+    "outcome": "unknown",
+    "reason": "failed"
+  },
+  "tool": "issues_create"
+}

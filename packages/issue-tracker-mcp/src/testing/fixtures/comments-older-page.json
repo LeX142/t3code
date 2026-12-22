@@ -1,0 +1,36 @@
+{
+  "arguments": {
+    "cursor": "eyJrIjoiY29tbWVudHMiLCJwIjoyLCJsIjo1MCwiZiI6ImZiZjQ2ZDYyNzMyOCJ9",
+    "key": "4217"
+  },
+  "description": "The next (older) page of comments: oldest first inside the page, to be put BEFORE the comments already held; no cursor: the conversation is whole.",
+  "isError": false,
+  "structuredContent": {
+    "comments": [
+      {
+        "author": {
+          "avatarUrl": null,
+          "login": "Sam Example",
+          "name": "Sam Example"
+        },
+        "body": "zero",
+        "createdAt": "2026-03-02T09:00:00Z",
+        "id": "5",
+        "url": null
+      },
+      {
+        "author": {
+          "avatarUrl": null,
+          "login": "Sam Example",
+          "name": "Sam Example"
+        },
+        "body": "one",
+        "createdAt": "2026-03-02T10:00:00Z",
+        "id": "10",
+        "url": null
+      }
+    ],
+    "nextCursor": null
+  },
+  "tool": "issues_comments"
+}

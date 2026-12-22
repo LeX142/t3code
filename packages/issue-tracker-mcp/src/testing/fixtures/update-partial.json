@@ -1,0 +1,29 @@
+{
+  "arguments": {
+    "assignees": ["Kim Test"],
+    "key": "4217",
+    "title": "February report"
+  },
+  "description": "The title is changed, the assignees are not: a success with partial: true, applied and failed.",
+  "isError": false,
+  "structuredContent": {
+    "applied": ["title"],
+    "displayKey": "ACME-4217",
+    "failed": [
+      {
+        "code": "forbidden",
+        "message": "attachTaskUsersByRole: forbidden (403): This action is unauthorized.",
+        "outcomeUnknown": false,
+        "reason": "failed",
+        "step": "assignees"
+      }
+    ],
+    "key": "4217",
+    "partial": true,
+    "url": "https://portal.example/tasks/4217",
+    "warnings": [
+      "some changes were applied, some were not (see failed): retry only the failed ones"
+    ]
+  },
+  "tool": "issues_update"
+}

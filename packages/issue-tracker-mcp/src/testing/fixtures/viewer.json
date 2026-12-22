@@ -1,0 +1,12 @@
+{
+  "arguments": {},
+  "description": "The signed-in user: login is the full name.",
+  "isError": false,
+  "structuredContent": {
+    "avatarUrl": null,
+    "id": "42",
+    "login": "Alex Sample",
+    "name": "Alex Sample"
+  },
+  "tool": "issues_viewer"
+}

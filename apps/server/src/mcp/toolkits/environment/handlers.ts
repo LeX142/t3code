@@ -53,6 +53,9 @@ export function preferences(settings: ServerSettings) {
 }
 type McpServerEntry = McpServerConfig | McpServerProjectOverride;
 
+const tracker = (entry: { readonly issueTracker?: { readonly name: string } }) =>
+  entry.issueTracker === undefined ? {} : { issueTracker: { name: entry.issueTracker.name } };
+
 /** MCP servers as `t3_mcp_servers_read` shows them: a secret only as `{ stored }`. */
 function mcpServersView(servers: { readonly [name: string]: McpServerEntry }) {
   const values = (variables: ReadonlyArray<McpServerVariable>) =>
@@ -64,18 +67,20 @@ function mcpServersView(servers: { readonly [name: string]: McpServerEntry }) {
     );
   return {
     servers: Object.fromEntries(
-      Object.entries(servers).map(([name, { enabled, transport }]) => [
+      Object.entries(servers).map(([name, { enabled, transport, ...rest }]) => [
         name,
         transport === undefined
           ? { enabled }
           : transport.type === "stdio"
             ? {
+                ...tracker(rest),
                 enabled,
                 command: transport.command,
                 args: transport.args,
                 env: values(transport.env),
               }
             : {
+                ...tracker(rest),
                 enabled,
                 url: transport.url,
                 headers: values(transport.headers),
@@ -354,6 +359,11 @@ export const layer = McpToolAccess.toLayer(EnvironmentToolkit, {
             .updateProjectMcpServer(projectId, name, entry)
             .pipe(Effect.mapError(unavailable));
           return mcpServersView(saved.projectSettingsOverrides[projectId]?.mcpServers ?? {});
+        }
+        if (current.mcpServers[name]?.issueTracker !== undefined) {
+          return yield* invalid(
+            `${name} is an issue tracker, which T3 Code reads itself. Ask the user to change or remove it in Settings → Source control & issues.`,
+          );
         }
         const config =
           server === null

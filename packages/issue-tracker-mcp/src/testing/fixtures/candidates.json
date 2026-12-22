@@ -1,0 +1,28 @@
+{
+  "arguments": {
+    "query": "im",
+    "scope": "5"
+  },
+  "description": "People that can be assigned (first page; truncated says more exist); the portal has no labels.",
+  "isError": false,
+  "structuredContent": {
+    "assigneeSearch": true,
+    "assignees": [
+      {
+        "avatarUrl": null,
+        "id": "43",
+        "login": "Sam Example",
+        "name": "Sam Example"
+      },
+      {
+        "avatarUrl": null,
+        "id": "44",
+        "login": "Kim Test",
+        "name": "Kim Test"
+      }
+    ],
+    "labels": [],
+    "truncated": true
+  },
+  "tool": "issues_candidates"
+}

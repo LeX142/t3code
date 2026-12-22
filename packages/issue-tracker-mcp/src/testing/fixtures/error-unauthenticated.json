@@ -1,0 +1,16 @@
+{
+  "arguments": {
+    "key": "4217"
+  },
+  "description": "The token is refused: reason unauthenticated.",
+  "isError": true,
+  "structuredContent": {
+    "code": "unauthorized",
+    "field_errors": {},
+    "http_status": 401,
+    "message": "Could not get the task: the token is invalid, expired or issued for another tracker (401).\nHint: issue a new personal token and restart the server",
+    "operation": "getCompanyTaskShow",
+    "reason": "unauthenticated"
+  },
+  "tool": "issues_get"
+}

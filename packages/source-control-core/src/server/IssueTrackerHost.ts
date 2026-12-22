@@ -41,6 +41,7 @@ export function asIssueTrackerAccount(
   const {
     getIssueSummaries,
     getIssueLink,
+    locateIssue,
     create,
     comment,
     update,
@@ -60,6 +61,7 @@ export function asIssueTrackerAccount(
     getIssue: (input) => as(api.getIssue(input)),
     getComments: (input) => as(api.getComments(input)),
     getIssueLink: getIssueLink && ((input) => as(getIssueLink(input))),
+    locateIssue: locateIssue && ((input) => as(locateIssue(input))),
     create: create && ((input) => as(create(input))),
     comment: comment && ((input) => as(comment(input))),
     update: update && ((input) => as(update(input))),

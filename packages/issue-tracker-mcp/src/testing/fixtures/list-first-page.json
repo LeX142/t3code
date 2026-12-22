@@ -1,0 +1,71 @@
+{
+  "arguments": {
+    "limit": 2,
+    "scope": "5",
+    "sort": "updated"
+  },
+  "description": "The first page of open issues of a project: summaries and an opaque nextCursor.",
+  "isError": false,
+  "structuredContent": {
+    "items": [
+      {
+        "assignees": [
+          {
+            "avatarUrl": "https://portal.example/storage/avatars/43.png",
+            "login": "Sam Example",
+            "name": "Sam Example"
+          }
+        ],
+        "author": {
+          "avatarUrl": null,
+          "login": "Alex Sample",
+          "name": "Alex Sample"
+        },
+        "closedAt": null,
+        "commentCount": 3,
+        "createdAt": "2026-02-27T09:00:00Z",
+        "displayKey": "ACME-4217",
+        "key": "4217",
+        "labels": [],
+        "scope": "5",
+        "state": {
+          "category": "open",
+          "name": "To do"
+        },
+        "title": "Prepare the purchases report",
+        "updatedAt": "2026-03-02T08:30:00Z",
+        "url": "https://portal.example/tasks/4217"
+      },
+      {
+        "assignees": [
+          {
+            "avatarUrl": "https://portal.example/storage/avatars/43.png",
+            "login": "Sam Example",
+            "name": "Sam Example"
+          }
+        ],
+        "author": {
+          "avatarUrl": null,
+          "login": "Alex Sample",
+          "name": "Alex Sample"
+        },
+        "closedAt": null,
+        "commentCount": 3,
+        "createdAt": "2026-02-27T09:00:00Z",
+        "displayKey": "ACME-7886",
+        "key": "7886",
+        "labels": [],
+        "scope": "5",
+        "state": {
+          "category": "open",
+          "name": "In progress"
+        },
+        "title": "Approve the estimate",
+        "updatedAt": "2026-03-02T08:30:00Z",
+        "url": "https://portal.example/tasks/7886"
+      }
+    ],
+    "nextCursor": "eyJrIjoibGlzdCIsInAiOjIsImwiOjIsImYiOiIxMGQ4YjRhM2M0NTYifQ"
+  },
+  "tool": "issues_list"
+}

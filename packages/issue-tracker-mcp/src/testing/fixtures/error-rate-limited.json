@@ -1,0 +1,18 @@
+{
+  "arguments": {
+    "body": "Hello",
+    "key": "4217"
+  },
+  "description": "The portal asks to wait: reason rate-limited, retryAt is epoch milliseconds (a placeholder here).",
+  "isError": true,
+  "structuredContent": {
+    "code": "rate_limited",
+    "field_errors": {},
+    "http_status": 429,
+    "message": "Could not add the comment: too many requests (429), retry in 7 s.\nHint: wait and retry; do not start bulk calls back to back",
+    "operation": "postTaskCommentMessage",
+    "reason": "rate-limited",
+    "retryAt": 1790000000000
+  },
+  "tool": "issues_comment"
+}

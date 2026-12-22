@@ -6,8 +6,12 @@
  */
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Duration from "effect/Duration";
 import * as Layer from "effect/Layer";
+import { HttpClient } from "effect/http";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as DateTime from "effect/DateTime";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -15,7 +19,10 @@ import {
   IssueTrackerAccountId,
   IssueTrackerConnectionError,
   IssueTrackerKind,
+  McpServerName,
   type IssueTrackerBindProjectInput,
+  type IssueTrackerProbeInput,
+  type IssueTrackerProbeResult,
   type IssueTrackerConnectInput,
   type IssueTrackerConnection,
   type IssueTrackerConnectionList,
@@ -27,6 +34,7 @@ import {
 } from "@t3tools/source-control-core/server/IssueTracker";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as ServerSettingsService from "../serverSettings.ts";
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
 import * as IssueService from "./IssueService.ts";
 import {
@@ -35,8 +43,11 @@ import {
   issueTrackerSecretName,
 } from "./IssueTrackerHostLive.ts";
 import * as IssueTrackerRegistry from "./IssueTrackerRegistry.ts";
+import { materializeDraft, setupOf } from "./mcpTrackerSetup.ts";
 
 const decoder = new TextDecoder();
+const CUSTOM_STATUS_WAIT = Duration.seconds(15);
+const isConnectionError = Schema.is(IssueTrackerConnectionError);
 
 export class IssueTrackerConnections extends Context.Service<
   IssueTrackerConnections,
@@ -54,11 +65,19 @@ export class IssueTrackerConnections extends Context.Service<
     readonly bindProject: (
       input: IssueTrackerBindProjectInput,
     ) => Effect.Effect<void, IssueTrackerConnectionError>;
+    /** Starts a draft tracker's server, asks it who it is, and stops it again. */
+    readonly probeDraft: (
+      input: IssueTrackerProbeInput,
+    ) => Effect.Effect<IssueTrackerProbeResult, IssueTrackerConnectionError>;
   }
 >()("t3/issue/IssueTrackerConnections") {}
 
 const make = Effect.gen(function* () {
   const registry = yield* IssueTrackerRegistry.IssueTrackerRegistry;
+  const settings = yield* ServerSettingsService.ServerSettingsService;
+  const services = yield* Effect.context<
+    ChildProcessSpawner.ChildProcessSpawner | HttpClient.HttpClient
+  >();
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const bindings = yield* IssueTrackerBindings.IssueTrackerBindingsRepository;
   // Account checks, credential writes, and removals run one at a time, so a removal cannot land
@@ -85,7 +104,7 @@ const make = Effect.gen(function* () {
     );
 
   /** The kind an error about no tracker in particular is filed under. */
-  const anyTracker = registry.standaloneKinds[0] ?? IssueTrackerKind.make("none");
+  const anyTracker = IssueTrackerKind.make("linear");
 
   const secretFailure = (tracker: IssueTrackerKind, detail: string) => (cause: unknown) =>
     new IssueTrackerConnectionError({ tracker, reason: "failed", detail, cause });
@@ -162,11 +181,38 @@ const make = Effect.gen(function* () {
       ),
     );
 
+  /** A tracker the user added has no credential here: its server holds whatever it needs. */
+  const customStatus = (entry: IssueTrackerRegistry.CustomIssueTracker) =>
+    entry.api.pipe(
+      Effect.flatMap((api) => status(api, null, { token: "", fields: {} })),
+      // The list waits for every tracker, so a server that hangs must not hold up the others.
+      Effect.timeoutOrElse({
+        duration: CUSTOM_STATUS_WAIT,
+        orElse: () =>
+          Effect.succeed<IssueTrackerConnection>({
+            tracker: entry.kind,
+            displayName: entry.name,
+            host: entry.kind,
+            scopeNoun: "project",
+            mcpServer: entry.server,
+            credential: { label: "MCP server", helpUrl: null },
+            connected: true,
+            account: null,
+            detail: "The MCP server did not answer in time.",
+            scopes: [],
+          }),
+      }),
+    );
+
   const list: IssueTrackerConnections["Service"]["list"] = Effect.all({
-    trackers: registry.standalone.pipe(
-      Effect.flatMap((trackers) =>
-        Effect.forEach(trackers, (api) => current(api, null), { concurrency: 4 }),
+    trackers: Effect.all([registry.standalone, registry.custom]).pipe(
+      Effect.flatMap(([trackers, custom]) =>
+        Effect.all([
+          Effect.forEach(trackers, (api) => current(api, null), { concurrency: 4 }),
+          Effect.forEach(custom, customStatus, { concurrency: 4 }),
+        ]),
       ),
+      Effect.map(([own, added]) => [...own, ...added]),
     ),
     accounts: bindings.listAccounts.pipe(
       Effect.mapError(secretFailure(anyTracker, "The saved accounts could not be read.")),
@@ -263,6 +309,13 @@ const make = Effect.gen(function* () {
     "IssueTrackerConnections.connect",
   )(function* (input) {
     const api = yield* requireTracker(input.tracker);
+    if (api.standalone.mcpServer !== undefined) {
+      return yield* new IssueTrackerConnectionError({
+        tracker: input.tracker,
+        reason: "failed",
+        detail: "This tracker is an MCP server. Change it in Settings → Source control & issues.",
+      });
+    }
     const addAccount = input.addAccount === true;
     const token = input.token;
     if (token === null) {
@@ -392,7 +445,61 @@ const make = Effect.gen(function* () {
       .pipe(Effect.mapError(secretFailure(tracker, "The project binding could not be saved.")));
   }, accountLock.withPermits(1));
 
-  return IssueTrackerConnections.of({ list, connect, bindProject });
+  const probeDraft: IssueTrackerConnections["Service"]["probeDraft"] = Effect.fn(
+    "IssueTrackerConnections.probeDraft",
+  )(function* (input) {
+    const tracker = IssueTrackerKind.make(input.config.issueTracker?.kind ?? "mcp-draft");
+    const failed = (detail: string, reason: "rejected" | "failed" = "failed") =>
+      new IssueTrackerConnectionError({ tracker, reason, detail });
+    const saved = yield* settings.getSettings.pipe(
+      Effect.mapError(secretFailure(tracker, "The saved servers could not be read.")),
+    );
+    const draft = materializeDraft({
+      config: input.config,
+      server: input.server,
+      saved: saved.mcpServers,
+    });
+    if ("problem" in draft) return yield* failed(draft.problem, "rejected");
+    const setup = yield* setupOf(input.server ?? McpServerName.make("draft"), {
+      ...draft.config,
+      issueTracker: draft.config.issueTracker ?? { kind: tracker, name: "Draft" },
+    }).pipe(Effect.provideContext(services));
+    if (setup === null || setup.problem !== undefined) {
+      return yield* failed(setup?.problem ?? "This is not an issue tracker.", "rejected");
+    }
+    const { make: makeTracker } = yield* Effect.promise(
+      () => import("@t3tools/issue-tracker-mcp/server/driver"),
+    );
+    // The scope ends the server's process on any exit, a timeout or a cancelled request included.
+    return yield* Effect.scoped(
+      Effect.gen(function* () {
+        const started = yield* makeTracker(setup);
+        const probed = yield* started.probe;
+        return {
+          displayName: probed.displayName,
+          scopeNoun: probed.scopeNoun,
+          account: probed.account,
+          scopes: probed.scopes,
+        };
+      }),
+    ).pipe(
+      Effect.provideContext(services),
+      Effect.timeoutOrElse({
+        duration: Duration.seconds(20),
+        orElse: () => Effect.fail(failed("The MCP server did not answer in time.")),
+      }),
+      Effect.mapError((error) =>
+        isConnectionError(error)
+          ? error
+          : failed(
+              IssueService.trackerDetail(error),
+              error.reason === "unauthenticated" ? "rejected" : "failed",
+            ),
+      ),
+    );
+  });
+
+  return IssueTrackerConnections.of({ list, connect, bindProject, probeDraft });
 });
 
 export const layer = Layer.effect(IssueTrackerConnections, make);

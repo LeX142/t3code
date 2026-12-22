@@ -1,0 +1,41 @@
+{
+  "arguments": {},
+  "description": "The credential works: the account, the projects, capabilities, contractVersion, and optionally a name to suggest and the URLs of the tracker's issues.",
+  "isError": false,
+  "structuredContent": {
+    "account": "Alex Sample",
+    "capabilities": {
+      "assignees": true,
+      "comment": true,
+      "create": true,
+      "edit": true,
+      "events": true,
+      "internalComments": false,
+      "labels": false,
+      "linkedPullRequests": false,
+      "reactions": false,
+      "search": true,
+      "templates": false
+    },
+    "contractVersion": 1,
+    "displayName": "Sample Tracker",
+    "host": "portal.example",
+    "issueUrlTemplates": [
+      "https://portal.example/tasks/{key}",
+      "https://portal.example/tasks/requests/{key}"
+    ],
+    "scopeNoun": "project",
+    "scopes": [
+      {
+        "key": "5",
+        "name": "Purchases 2026"
+      },
+      {
+        "key": "8",
+        "name": "IT requests"
+      }
+    ],
+    "workspace": "portal.example"
+  },
+  "tool": "issues_probe"
+}

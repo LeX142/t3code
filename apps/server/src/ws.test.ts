@@ -118,6 +118,7 @@ import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as SessionStore from "./auth/SessionStore.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
 import * as Keybindings from "./keybindings.ts";
+import * as IssueTrackerBindings from "./persistence/IssueTrackerBindings.ts";
 import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
 import * as RpcInstrumentation from "./observability/RpcInstrumentation.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
@@ -433,6 +434,7 @@ const makeLayerConfigSources = () => {
     McpProviderSessions.layer,
     EventLoopMonitor.layer,
     Keybindings.layer,
+    IssueTrackerBindings.layer,
     EnvironmentTheme.layer,
     ProviderInstanceRegistry.layerEmpty,
     ExternalLauncher.layer,

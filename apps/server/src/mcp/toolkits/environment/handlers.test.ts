@@ -309,6 +309,40 @@ it.effect("t3_mcp_server_update with projectId switches the environment's server
   );
 });
 
+it.effect("t3_mcp_server_update leaves an issue tracker's server to the user", () => {
+  const tracker = {
+    enabled: false,
+    transport: { type: "stdio" as const, command: "tracker-mcp", args: [], env: [] },
+    issueTracker: { kind: "mcp-sample", name: "Sample" },
+  };
+  return Effect.gen(function* () {
+    const toolkit = yield* EnvironmentToolkit;
+    const settings = yield* Settings.ServerSettingsService;
+    const read = yield* toolkit
+      .handle("t3_mcp_servers_read", {})
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(read.at(-1)?.result).toMatchObject({
+      servers: { sample: { issueTracker: { name: "Sample" }, command: "tracker-mcp" } },
+    });
+
+    for (const server of [null, { command: "other-mcp" }]) {
+      const refused = yield* toolkit
+        .handle("t3_mcp_server_update", { name: "sample", server })
+        .pipe(Stream.unwrap, Stream.runCollect);
+      expect(refused.at(-1)?.result).toMatchObject({
+        message: expect.stringContaining("Settings → Source control & issues"),
+      });
+    }
+    yield* toolkit
+      .handle("t3_mcp_server_update", { name: "docs", server: { command: "docs-mcp" } })
+      .pipe(Stream.unwrap, Stream.runCollect);
+
+    const { mcpServers } = yield* settings.getSettings;
+    expect(mcpServers.sample).toEqual(tracker);
+    expect(mcpServers.docs).not.toHaveProperty("issueTracker");
+  }).pipe(Effect.provide(layerEnvironment({ settings: { mcpServers: { sample: tracker } } })));
+});
+
 it("preferences cuts writing-style instructions at a whole grapheme", () => {
   const view = (customInstructions: string) =>
     EnvironmentHandlers.preferences({

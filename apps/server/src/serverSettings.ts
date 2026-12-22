@@ -61,6 +61,7 @@ import {
   fallbackTextGenerationModelSelection,
   isModelSelectionProviderEnabled,
 } from "@t3tools/shared/serverSettings";
+import { issueTrackerMarkProblem } from "./issue/mcpIssueTrackerMarks.ts";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 import { secretProviderDefinitions } from "./secrets/secretProviderDefinitions.ts";
@@ -356,6 +357,31 @@ function ensureSecretProviderWritesAllowed(
     }
   }
   return Effect.void;
+}
+
+/**
+ * An issue tracker's mark names it for good, and a server that cannot be one is refused up front.
+ * Only a write of the servers is judged: a mistake made in the file must not lock other settings.
+ */
+function ensureIssueTrackerMarksAllowed(
+  patch: ServerSettingsPatch,
+  current: ServerSettings,
+  next: ServerSettings,
+  settingsPath: string,
+): Effect.Effect<void, ServerSettingsError> {
+  const problem =
+    patch.mcpServers === undefined
+      ? undefined
+      : issueTrackerMarkProblem(current.mcpServers, next.mcpServers);
+  return problem === undefined
+    ? Effect.void
+    : Effect.fail(
+        new ServerSettingsError({
+          settingsPath,
+          operation: "write-issue-tracker",
+          cause: new Error(problem),
+        }),
+      );
 }
 
 function ensureProviderInstanceMutationAllowed(
@@ -1825,7 +1851,10 @@ const make = Effect.gen(function* () {
         patch,
         (current) =>
           ensureSecretProviderWritesAllowed(patch, settingsPath).pipe(
-            Effect.as(applyServerSettingsPatch(current, patch)),
+            Effect.map(() => applyServerSettingsPatch(current, patch)),
+            Effect.tap((next) =>
+              ensureIssueTrackerMarksAllowed(patch, current, next, settingsPath),
+            ),
           ),
         guard,
       ),
@@ -1835,6 +1864,7 @@ const make = Effect.gen(function* () {
           yield* ensureSecretProviderWritesAllowed(patch, settingsPath);
           yield* ensureProviderInstanceMutationAllowed(current, mutation, settingsPath);
           const patched = applyServerSettingsPatch(current, patch);
+          yield* ensureIssueTrackerMarksAllowed(patch, current, patched, settingsPath);
           return applyProviderInstanceMutation(patched, mutation);
         }),
       ),

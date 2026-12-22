@@ -124,6 +124,11 @@ const mcpShared = {
   ...shared,
   dependencies: [...shared.dependencies, SecretRequests.SecretRequests, Project.ProjectService],
 };
+// The mark is read only: a server becomes an issue tracker in Settings, never through a tool.
+const McpServerRead = Schema.Struct({
+  ...mcpServerFields(McpValueRead).fields,
+  issueTracker: Schema.optionalKey(Schema.Struct({ name: Schema.String })),
+});
 const McpServersReadTool = Tool.make("t3_mcp_servers_read", {
   ...mcpShared,
   description:
@@ -133,7 +138,7 @@ const McpServersReadTool = Tool.make("t3_mcp_servers_read", {
     projectId: Schema.optional(ProjectId),
   }),
   success: Schema.Struct({
-    servers: Schema.Record(McpServerName, mcpServerFields(McpValueRead)),
+    servers: Schema.Record(McpServerName, McpServerRead),
   }),
 })
   .annotate(Tool.Readonly, true)
@@ -141,7 +146,7 @@ const McpServersReadTool = Tool.make("t3_mcp_servers_read", {
 const McpServerUpdateTool = Tool.make("t3_mcp_server_update", {
   ...mcpShared,
   description:
-    "Add, replace or remove (`server: null`) an MCP server this environment gives agents. Live full-access or default caller only. `command` (+ `args`, `env`) or `url` (+ `headers`, `oauth` for a client the user registered with a server that needs one, such as Google's). Values are saved as written, so a secret is `${ENV_VAR}`, `{ secretRef, prefix? }` from `request_secret`, or `{ stored: true }` to keep one. With `projectId`, that project only; there `{ enabled }` alone switches the environment's server.",
+    "Add, replace or remove (`server: null`) an MCP server this environment gives agents. Live full-access or default caller only. A server marked `issueTracker` is read by T3 Code itself, so only the user changes or removes it, in Settings → Source control & issues. `command` (+ `args`, `env`) or `url` (+ `headers`, `oauth` for a client the user registered with a server that needs one, such as Google's). Values are saved as written, so a secret is `${ENV_VAR}`, `{ secretRef, prefix? }` from `request_secret`, or `{ stored: true }` to keep one. With `projectId`, that project only; there `{ enabled }` alone switches the environment's server.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     projectId: Schema.optional(ProjectId),
@@ -149,7 +154,7 @@ const McpServerUpdateTool = Tool.make("t3_mcp_server_update", {
     server: Schema.NullOr(mcpServerFields(McpValueWrite)),
   }),
   success: Schema.Struct({
-    servers: Schema.Record(McpServerName, mcpServerFields(McpValueRead)),
+    servers: Schema.Record(McpServerName, McpServerRead),
   }),
 }).annotate(Tool.Destructive, true);
 export const EnvironmentToolkit = Toolkit.make(
