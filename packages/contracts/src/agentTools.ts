@@ -104,11 +104,59 @@ export type McpHttpTransport = typeof McpHttpTransport.Type;
 export const McpServerTransport = Schema.Union([McpStdioTransport, McpHttpTransport]);
 export type McpServerTransport = typeof McpServerTransport.Type;
 
+const MCP_ISSUE_TRACKER_KIND_PATTERN = /^mcp-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MCP_ISSUE_TRACKER_KIND_MAX_CHARS = 64;
+const MCP_ISSUE_TRACKER_NAME_MAX_CHARS = 64;
+
+/**
+ * Marks an environment's MCP server as an issue tracker. `kind` is the tracker's identity in
+ * project bindings and thread links, so it is fixed when the tracker is added; the server's
+ * name and the tracker's `name` can change freely.
+ */
+export const McpIssueTracker = Schema.Struct({
+  kind: TrimmedNonEmptyString.check(
+    Schema.isMaxLength(MCP_ISSUE_TRACKER_KIND_MAX_CHARS),
+    Schema.isPattern(MCP_ISSUE_TRACKER_KIND_PATTERN),
+  ),
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(MCP_ISSUE_TRACKER_NAME_MAX_CHARS)),
+});
+export type McpIssueTracker = typeof McpIssueTracker.Type;
+
 export const McpServerConfig = Schema.Struct({
+  /** Whether agents get the server. An issue tracker is read by T3 itself whatever this says. */
   enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   transport: McpServerTransport,
+  /** Only an environment's own server can be one; a project's overrides never carry it. */
+  issueTracker: Schema.optionalKey(McpIssueTracker),
 });
 export type McpServerConfig = typeof McpServerConfig.Type;
+
+/** A tracker kind for a tracker called `name`, unused among `taken`. Stable once saved. */
+export function suggestMcpIssueTrackerKind(name: string, taken: ReadonlySet<string>): string {
+  const slug =
+    name
+      .normalize("NFKD")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, MCP_ISSUE_TRACKER_KIND_MAX_CHARS - "mcp-".length - 5)
+      .replace(/-+$/g, "") || "tracker";
+  const base = `mcp-${slug}`;
+  if (!taken.has(base)) return base;
+  for (let suffix = 2; ; suffix += 1) {
+    const candidate = `${base}-${suffix}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
+/** The issue trackers among `servers`, by kind, in the order the servers are listed. */
+export function mcpIssueTrackersOf(
+  servers: Readonly<Record<string, McpServerConfig>>,
+): ReadonlyArray<{ readonly server: string; readonly tracker: McpIssueTracker }> {
+  return Object.entries(servers).flatMap(([server, config]) =>
+    config.issueTracker === undefined ? [] : [{ server, tracker: config.issueTracker }],
+  );
+}
 
 /**
  * One server in a project's overrides. With a transport it adds a server to

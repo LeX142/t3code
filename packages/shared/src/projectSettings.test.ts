@@ -52,6 +52,22 @@ describe("resolveProjectSettings", () => {
     expect(resolveProjectSettings(settings, otherProjectId).settings.defaultAutoPull).toBe(true);
   });
 
+  it("keeps a server an issue tracker when a project switches it, not when it replaces it", () => {
+    const transport = { type: "stdio", command: "tracker-mcp", args: [], env: [] } as const;
+    const issueTracker = { kind: "mcp-sample", name: "Sample" };
+    const settings = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      mcpServers: { sample: { enabled: true, transport, issueTracker } },
+      projectSettingsOverrides: {
+        [projectId]: { mcpServers: { sample: { enabled: false } } },
+        [otherProjectId]: { mcpServers: { sample: { enabled: true, transport } } },
+      },
+    });
+    const serverFor = (id: ProjectId) =>
+      resolveProjectSettings(settings, id).settings.mcpServers["sample"];
+    expect(serverFor(projectId)).toEqual({ enabled: false, transport, issueTracker });
+    expect(serverFor(otherProjectId)).toEqual({ enabled: true, transport });
+  });
+
   it("honours the aggregate's own fields only until the server has folded them", () => {
     const aggregateModel = createModelSelection(ProviderInstanceId.make("codex"), "gpt-5.5");
     const project = {

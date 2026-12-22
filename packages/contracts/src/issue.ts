@@ -10,6 +10,7 @@ import {
   ThreadId,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
+import { McpServerConfig, McpServerName } from "./agentTools.ts";
 import {
   PullRequestActor,
   PullRequestLabel,
@@ -630,6 +631,11 @@ export const StandaloneIssueTrackerDescriptor = Schema.Struct({
   host: TrimmedNonEmptyString,
   /** What the tracker calls its container, in the singular: "team" on Linear, "project" on Jira. */
   scopeNoun: TrimmedNonEmptyString,
+  /**
+   * Set for a tracker the user added: it is this MCP server of the environment, saved under
+   * Settings → Tools, and has no credential of its own.
+   */
+  mcpServer: Schema.optional(McpServerName),
   credential: Schema.Struct({
     /** What the tracker calls the credential: "Personal API key", "API token". */
     label: TrimmedNonEmptyString,
@@ -736,6 +742,25 @@ export const IssueTrackerConnectInput = Schema.Struct({
   ),
 });
 export type IssueTrackerConnectInput = typeof IssueTrackerConnectInput.Type;
+
+/**
+ * A draft of a tracker's server, asked to answer `issues_probe` before it is saved. `server` names
+ * the saved server the draft edits, whose stored secrets a redacted value keeps.
+ */
+export const IssueTrackerProbeInput = Schema.Struct({
+  server: Schema.optional(McpServerName),
+  config: McpServerConfig,
+});
+export type IssueTrackerProbeInput = typeof IssueTrackerProbeInput.Type;
+
+/** What the server said about itself: a name to suggest, who the credential is and its scopes. */
+export const IssueTrackerProbeResult = Schema.Struct({
+  displayName: Schema.NullOr(TrimmedNonEmptyString),
+  scopeNoun: TrimmedNonEmptyString,
+  account: TrimmedNonEmptyString,
+  scopes: Schema.Array(IssueTrackerScope),
+});
+export type IssueTrackerProbeResult = typeof IssueTrackerProbeResult.Type;
 
 export const IssueTrackerBindProjectInput = Schema.Struct({
   projectId: ProjectId,
