@@ -304,7 +304,7 @@ export const make = Effect.fnUntraced(function* (input: {
         );
       }
     }
-    if (signIn !== undefined && (yield* signIn.token()) === undefined) {
+    const notSignedIn = Effect.gen(function* () {
       // The next sign-in may be someone else's, who is offered other tools.
       yield* RcMap.invalidate(pool, ENTRY);
       return yield* fail(
@@ -312,14 +312,26 @@ export const make = Effect.fnUntraced(function* (input: {
         "unauthenticated",
         "Not signed in. Sign in to the tracker in Settings → Source control & issues.",
       );
-    }
-    let connection = yield* borrow;
-    if (!(yield* connection.alive)) {
-      yield* RcMap.invalidate(pool, ENTRY);
-      connection = yield* borrow;
-    }
-    // A tool's own refusal keeps the connection; a transport failure drops it.
-    return yield* callTool(connection, request, RcMap.invalidate(pool, ENTRY));
+    });
+    if (signIn !== undefined && (yield* signIn.token()) === undefined) return yield* notSignedIn;
+    return yield* Effect.gen(function* () {
+      let connection = yield* borrow;
+      if (!(yield* connection.alive)) {
+        yield* RcMap.invalidate(pool, ENTRY);
+        connection = yield* borrow;
+      }
+      // A tool's own refusal keeps the connection; a transport failure drops it.
+      return yield* callTool(connection, request, RcMap.invalidate(pool, ENTRY));
+    }).pipe(
+      // This request is the one that found the sign-in revoked: say what to do about it.
+      Effect.tapError((error) =>
+        signIn !== undefined && error.reason === "unauthenticated"
+          ? signIn
+              .token()
+              .pipe(Effect.flatMap((token) => (token === undefined ? notSignedIn : Effect.void)))
+          : Effect.void,
+      ),
+    );
   }, Effect.scoped);
 
   return { call };

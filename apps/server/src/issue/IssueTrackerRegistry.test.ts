@@ -346,7 +346,10 @@ describe("trackers added in Settings", () => {
       accepted.clear();
       revoked = true;
       const failure = yield* (yield* api()).listIssues(listInput).pipe(Effect.flip);
-      expect(failure.reason).toBe("unauthenticated");
+      expect(failure).toMatchObject({
+        reason: "unauthenticated",
+        detail: expect.stringContaining("Sign in to the tracker"),
+      });
       const [after] = yield* added;
       expect(after).toMatchObject({ account: null, signIn: "signed-out" });
       expect(JSON.stringify([failure, failure.message, after])).not.toMatch(/token-|renew/);
@@ -366,6 +369,15 @@ describe("trackers added in Settings", () => {
       yield* signIn;
       expect(yield* added).toMatchObject([{ detail: null, signIn: "signed-in" }]);
       expect(toolLists).toBe(listed + 1);
+
+      // The same when the request that finds out has to connect first.
+      yield* oauth.signOut(server);
+      expect(yield* added).toMatchObject([{ signIn: "signed-out" }]);
+      yield* signIn;
+      accepted.clear();
+      revoked = true;
+      const connecting = yield* (yield* api()).listIssues(listInput).pipe(Effect.flip);
+      expect(connecting.detail).toContain("Sign in to the tracker");
     }).pipe(Effect.scoped, Effect.provide(layerTrackers())),
   );
 
